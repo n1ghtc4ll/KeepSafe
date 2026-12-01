@@ -202,9 +202,9 @@ fun SettingsScreen(
                         onClick = onAutoCalculateZones
                     )
 
-                    state.zones.forEachIndexed { index, zone ->
+                    for (index in state.zones.lastIndex downTo 0) {
                         HeartRateZoneRow(
-                            zone = zone,
+                            zone = state.zones[index],
                             onRangeChange = { newRange -> onZoneChange(index, newRange) }
                         )
                     }

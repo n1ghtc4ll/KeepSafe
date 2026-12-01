@@ -33,6 +33,7 @@ class ActiveWorkoutViewModel(
     private val _uiState = MutableStateFlow(ActiveWorkoutUiState())
     val uiState = _uiState.asStateFlow()
 
+    private var settingsJob: Job? = null
     private var timerJob: Job? = null
     private var heartRateJob: Job? = null
     private val heartRateHistory = mutableListOf<Int>()
@@ -51,7 +52,7 @@ class ActiveWorkoutViewModel(
         currentSettings = settings
         sessionStartTime = System.currentTimeMillis()
 
-        viewModelScope.launch {
+        settingsJob = viewModelScope.launch {
             settingsRepository.observeSettings().collect { trainingSettings ->
                 isPhaseSoundEnabled = trainingSettings.phaseSoundEnabled
                 isCriticalPulseAlertEnabled = trainingSettings.criticalPulseAlertEnabled
@@ -80,13 +81,10 @@ class ActiveWorkoutViewModel(
 
         if (settings.isTabataEnabled && settings.tabataSetup != null) {
             timerJob = viewModelScope.launch {
-                var previousPhase: WorkoutPhase? = null
-                
                 startTimerUseCase(settings.tabataSetup, { _uiState.value.isPaused }).collect { timerState ->
-                    if (previousPhase != null && previousPhase != timerState.currentPhase && timerState.currentPhase != WorkoutPhase.FINISHED) {
-                        playPhaseChangeSound()
-                    }
-                    previousPhase = timerState.currentPhase
+                    val tabataRemainingSec = timerState.timeRemainingSec
+                    if (tabataRemainingSec in 1..3)
+                        playPhaseChangeSound(tabataRemainingSec)
 
                     _uiState.update { it.copy(
                         currentPhase = timerState.currentPhase,
@@ -124,9 +122,12 @@ class ActiveWorkoutViewModel(
     }
 
 
-    private fun playPhaseChangeSound() {
-        if (isPhaseSoundEnabled) {
-            toneGenerator?.startTone(ToneGenerator.TONE_CDMA_PIP, 300)
+    private fun playPhaseChangeSound(remainingSeconds: Int) {
+        if (!isPhaseSoundEnabled) return
+
+        when (remainingSeconds) {
+            3, 2 -> toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
+            1 -> toneGenerator?.startTone(ToneGenerator.TONE_CDMA_PIP, 500)
         }
     }
 
@@ -161,6 +162,7 @@ class ActiveWorkoutViewModel(
     }
 
     private fun finishWorkout() {
+        settingsJob?.cancel()
         timerJob?.cancel()
         heartRateJob?.cancel()
         _uiState.update { it.copy(currentPhase = WorkoutPhase.FINISHED) }
@@ -187,9 +189,7 @@ class ActiveWorkoutViewModel(
         }
     }
 
-    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     override fun onCleared() {
         toneGenerator?.release()
-        //bleConnectionManager.disconnect()
     }
 }

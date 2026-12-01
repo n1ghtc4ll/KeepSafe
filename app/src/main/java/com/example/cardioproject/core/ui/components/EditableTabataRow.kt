@@ -2,8 +2,6 @@ package com.example.cardioproject.core.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,27 +20,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.cardioproject.core.ui.theme.KeepSafeProjectTheme
 import com.example.cardioproject.core.ui.theme.TabataPhaseColorsPalette
 import com.example.cardioproject.core.ui.theme.spacing
-import com.example.cardioproject.settings.presentation.model.PhaseType
+import java.util.Locale
 
 @Composable
 fun EditableTabataRow(
@@ -55,34 +47,6 @@ fun EditableTabataRow(
     onColorChange: (Long) -> Unit
 ) {
     var showColorPicker by remember { mutableStateOf(false) }
-
-    var singleText by remember { mutableStateOf("") }
-    var singleFocused by remember { mutableStateOf(false) }
-
-    var mText by remember { mutableStateOf(TextFieldValue("00")) }
-    var sText by remember { mutableStateOf(TextFieldValue("00")) }
-
-    var mFocused by remember { mutableStateOf(false) }
-    var sFocused by remember { mutableStateOf(false) }
-
-    val mFocusRequester = remember { FocusRequester() }
-    val sFocusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(value, isReadOnly) {
-        if (isTimeField) {
-            val minutes = value / 60
-            val seconds = value % 60
-
-            if (isReadOnly || (!mFocused && !sFocused)) {
-                mText = TextFieldValue(String.format("%02d", minutes))
-                sText = TextFieldValue(String.format("%02d", seconds))
-            }
-        } else {
-            if (isReadOnly || !singleFocused) {
-                singleText = value.toString()
-            }
-        }
-    }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -106,7 +70,7 @@ fun EditableTabataRow(
                         .size(24.dp)
                         .clip(CircleShape)
                         .background(Color(colorHex))
-                        .clickable(onClick = { if (!isReadOnly) showColorPicker = true })
+                        .clickable(enabled = !isReadOnly, onClick = { showColorPicker = true })
                 )
             }
 
@@ -120,183 +84,51 @@ fun EditableTabataRow(
                 contentAlignment = Alignment.Center
             ) {
                 if (isTimeField) {
+                    val minutes = value / 60
+                    val seconds = value % 60
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        BasicTextField(
-                            value = mText,
-                            onValueChange = { newValue ->
-                                if (!isReadOnly) {
-                                    val digits = newValue.text.filter { it.isDigit() }.take(3)
-                                    mText = newValue.copy(
-                                        text = digits,
-                                        selection = TextRange(digits.length)
-                                    )
-
-                                    val minutes = digits.toIntOrNull() ?: 0
-                                    val seconds = sText.text.toIntOrNull() ?: 0
-
-                                    onValueChange(minutes * 60 + seconds)
-                                }
-                            },
-                            readOnly = isReadOnly,
-                            textStyle = TextStyle(
-                                fontSize = 16.sp,
-                                color =
-                                    if (isReadOnly) MaterialTheme.colorScheme.onSurface
-                                    else MaterialTheme.colorScheme.primary,
-                                textAlign = TextAlign.Center
-                            ),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.NumberPassword
-                            ),
-                            singleLine = true,
-                            modifier = Modifier
-                                .width(36.dp)
-                                .focusRequester(mFocusRequester)
-                                .onFocusChanged {
-                                    val wasFocused = mFocused
-                                    mFocused = it.isFocused
-
-                                    if (wasFocused && !it.isFocused && !isReadOnly) {
-                                        val minutes = mText.text.toIntOrNull() ?: 0
-                                        mText = TextFieldValue(
-                                            String.format("%02d", minutes)
-                                        )
-                                    }
-                                }
-                                .pointerInput(isReadOnly) {
-                                    if (!isReadOnly) {
-                                        while (true) {
-                                            val tapped = awaitPointerEventScope {
-                                                awaitFirstDown(pass = PointerEventPass.Initial)
-
-                                                waitForUpOrCancellation(
-                                                    pass = PointerEventPass.Initial
-                                                ) != null
-                                            }
-
-                                            if (tapped) {
-                                                mFocusRequester.requestFocus()
-
-                                                withFrameNanos { }
-
-                                                mText = mText.copy(
-                                                    selection = TextRange(0, mText.text.length)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                        TabataNumberInput(
+                            value = minutes,
+                            maxDigits = 3,
+                            padWithZero = true,
+                            isReadOnly = isReadOnly,
+                            modifier = Modifier.width(36.dp),
+                            onValueChange = { newMinutes ->
+                                onValueChange(newMinutes * 60 + seconds)
+                            }
                         )
 
                         Text(
                             text = ":",
-                            fontSize = 16.sp,
-                            color =
-                                if (isReadOnly) MaterialTheme.colorScheme.onSurface
-                                else MaterialTheme.colorScheme.primary
+                            fontSize = 18.sp,
+                            color = if (isReadOnly) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.primary
                         )
 
-                        BasicTextField(
-                            value = sText,
-                            onValueChange = { newValue ->
-                                if (!isReadOnly) {
-                                    val digits = newValue.text.filter { it.isDigit() }.take(2)
-                                    val seconds = (digits.toIntOrNull() ?: 0)
-                                        .coerceAtMost(59)
-
-                                    sText = newValue.copy(
-                                        text = digits,
-                                        selection = TextRange(digits.length)
-                                    )
-
-                                    val minutes = mText.text.toIntOrNull() ?: 0
-                                    onValueChange(minutes * 60 + seconds)
-                                }
-                            },
-                            readOnly = isReadOnly,
-                            textStyle = TextStyle(
-                                fontSize = 16.sp,
-                                color =
-                                    if (isReadOnly) MaterialTheme.colorScheme.onSurface
-                                    else MaterialTheme.colorScheme.primary,
-                                textAlign = TextAlign.Center
-                            ),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.NumberPassword
-                            ),
-                            singleLine = true,
-                            modifier = Modifier
-                                .width(28.dp)
-                                .focusRequester(sFocusRequester)
-                                .onFocusChanged {
-                                    val wasFocused = sFocused
-                                    sFocused = it.isFocused
-
-                                    if (wasFocused && !it.isFocused && !isReadOnly) {
-                                        val seconds = (sText.text.toIntOrNull() ?: 0)
-                                            .coerceAtMost(59)
-                                        sText = TextFieldValue(
-                                            String.format("%02d", seconds)
-                                        )
-                                    }
-                                }
-                                .pointerInput(isReadOnly) {
-                                    if (!isReadOnly) {
-                                        while (true) {
-                                            val tapped = awaitPointerEventScope {
-                                                awaitFirstDown(pass = PointerEventPass.Initial)
-
-                                                waitForUpOrCancellation(
-                                                    pass = PointerEventPass.Initial
-                                                ) != null
-                                            }
-
-                                            if (tapped) {
-                                                sFocusRequester.requestFocus()
-
-                                                withFrameNanos { }
-
-                                                sText = sText.copy(
-                                                    selection = TextRange(0, sText.text.length)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                        TabataNumberInput(
+                            value = seconds,
+                            maxDigits = 2,
+                            maxValue = 59,
+                            padWithZero = true,
+                            isReadOnly = isReadOnly,
+                            modifier = Modifier.width(28.dp),
+                            onValueChange = { newSeconds ->
+                                onValueChange(minutes * 60 + newSeconds)
+                            }
                         )
                     }
                 } else {
-                    BasicTextField(
-                        value = singleText,
-                        onValueChange = { newText ->
-                            if (!isReadOnly) {
-                                val digits = newText.filter { it.isDigit() }
-                                if (digits.length <= 3) {
-                                    singleText = digits
-                                    onValueChange(digits.toIntOrNull() ?: 0)
-                                }
-                            }
-                        },
-                        readOnly = isReadOnly,
-                        textStyle = TextStyle(
-                            fontSize = 16.sp,
-                            color =
-                                if (isReadOnly) MaterialTheme.colorScheme.onSurface
-                                else MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center
-                        ),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.NumberPassword
-                        ),
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged {
-                                singleFocused = it.isFocused
-                            }
+                    TabataNumberInput(
+                        value = value,
+                        maxDigits = 3,
+                        padWithZero = false,
+                        isReadOnly = isReadOnly,
+                        modifier = Modifier.fillMaxWidth(),
+                        onValueChange = onValueChange
                     )
                 }
             }
@@ -316,16 +148,78 @@ fun EditableTabataRow(
     }
 }
 
+@Composable
+private fun TabataNumberInput(
+    value: Int,
+    maxDigits: Int,
+    padWithZero: Boolean,
+    isReadOnly: Boolean,
+    modifier: Modifier = Modifier,
+    maxValue: Int = Int.MAX_VALUE,
+    onValueChange: (Int) -> Unit
+) {
+    fun formatValue(v: Int): String {
+        return if (padWithZero)
+            String.format(Locale.getDefault(), "%02d", v)
+        else
+            v.toString()
+    }
+
+    var isFocused by remember { mutableStateOf(false) }
+    var text by remember { mutableStateOf(formatValue(value)) }
+
+    LaunchedEffect(value, isReadOnly) {
+        if (isReadOnly || !isFocused) {
+            text = formatValue(value)
+        }
+    }
+
+    BasicTextField(
+        value = text,
+        onValueChange = { newText ->
+            if (!isReadOnly) {
+                val digits = newText.filter { it.isDigit() }.take(maxDigits)
+                val parsed = (digits.toIntOrNull() ?: 0).coerceAtMost(maxValue)
+                text = if (digits.isEmpty()) "" else parsed.toString()
+                onValueChange(parsed)
+            }
+        },
+        enabled = !isReadOnly,
+        readOnly = isReadOnly,
+        singleLine = true,
+        textStyle = TextStyle(
+            fontSize = 18.sp,
+            color = if (isReadOnly) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center
+        ),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        modifier = modifier.onFocusChanged { focusState ->
+            isFocused = focusState.isFocused
+            if (!isReadOnly) {
+                text = if (focusState.isFocused) {
+                    if (value == 0) "" else value.toString()
+                } else {
+                    formatValue(value)
+                }
+            }
+        }
+    )
+}
+
+
 @Preview(showBackground = true)
 @Composable
 fun EditableTabataRowPreview() {
-    EditableTabataRow(
-        label = "Label1",
-        value = 0,
-        isReadOnly = false,
-        isTimeField = true,
-        colorHex = 0,
-        onValueChange = { },
-        onColorChange = {  }
-    )
+    KeepSafeProjectTheme {
+        EditableTabataRow(
+            label = "Label1",
+            value = 0,
+            isReadOnly = false,
+            isTimeField = true,
+            colorHex = 0,
+            onValueChange = { },
+            onColorChange = { }
+        )
+    }
 }

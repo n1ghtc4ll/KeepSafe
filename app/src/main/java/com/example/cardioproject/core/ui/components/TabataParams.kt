@@ -114,7 +114,7 @@ fun TabataArgs(
 ) {
     val isReadOnly = tabataSetup is TabataSetup.Preset
 
-    val warmUpValue = tabataSetup?.warmUpTimeSec ?: 0
+    val warmUpValue = tabataSetup?.warmUpTimeSec ?: 5
     val repsValue = tabataSetup?.totalReps ?: 1
     val workoutValue = tabataSetup?.workoutTimeSec ?: 0
     val relaxValue = tabataSetup?.relaxTimeSec ?: 0
@@ -126,7 +126,7 @@ fun TabataArgs(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.mediumSmall)
     ) {
         EditableTabataRow(
-            label = "Пауза перед\nтренировкой",
+            label = "Подготовка",
             value = warmUpValue,
             isReadOnly = isReadOnly,
             isTimeField = true,
@@ -136,7 +136,17 @@ fun TabataArgs(
         )
 
         EditableTabataRow(
-            label = "Кол-во интервалов",
+            label = "Кругов",
+            value = setsValue,
+            isReadOnly = isReadOnly,
+            isTimeField = false,
+            colorHex = null,
+            onValueChange = { onCustomParamChange("sets", it) },
+            onColorChange = {  }
+        )
+
+        EditableTabataRow(
+            label = "Подходов в круге",
             value = repsValue,
             isReadOnly = isReadOnly,
             isTimeField = false,
@@ -146,7 +156,7 @@ fun TabataArgs(
         )
 
         EditableTabataRow(
-            label = "Упражнение",
+            label = "Работа",
             value = workoutValue,
             isReadOnly = isReadOnly,
             isTimeField = true,
@@ -183,16 +193,6 @@ fun TabataArgs(
             colorHex = tabataSetup?.coolDownColorHex,
             onValueChange = { onCustomParamChange("coolDown", it) },
             onColorChange = { onCustomParamColorChange(PhaseType.COOL_DOWN, it) }
-        )
-
-        EditableTabataRow(
-            label = "Кол-во кругов",
-            value = setsValue,
-            isReadOnly = isReadOnly,
-            isTimeField = false,
-            colorHex = null,
-            onValueChange = { onCustomParamChange("sets", it) },
-            onColorChange = {  }
         )
     }
 }

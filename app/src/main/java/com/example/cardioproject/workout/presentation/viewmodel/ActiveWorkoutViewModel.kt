@@ -2,8 +2,6 @@ package com.example.cardioproject.workout.presentation.viewmodel
 
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.Manifest
-import androidx.annotation.RequiresPermission
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.cardioproject.core.bluetooth.data.BleConnectionManager

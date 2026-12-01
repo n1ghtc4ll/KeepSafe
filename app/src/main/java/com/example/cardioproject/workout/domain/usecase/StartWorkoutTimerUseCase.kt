@@ -48,10 +48,10 @@ class StartWorkoutTimerUseCase {
             for (rep in 1..repsCount) {
                 totalElapsedTime = runPhase(WorkoutPhase.WORKOUT, workoutTimeSec, set, rep, totalElapsedTime, isPaused)
 
-                if (rep < repsCount)
-                    totalElapsedTime = runPhase(WorkoutPhase.BREAK, breakTimeSec, set, rep, totalElapsedTime, isPaused)
+                //if (rep < repsCount)
+                totalElapsedTime = runPhase(WorkoutPhase.RELAX, relaxTimeSec, set, rep, totalElapsedTime, isPaused)
             }
-            totalElapsedTime = runPhase(WorkoutPhase.RELAX, relaxTimeSec, set, repsCount, totalElapsedTime, isPaused)
+            totalElapsedTime = runPhase(WorkoutPhase.BREAK, breakTimeSec, set, repsCount, totalElapsedTime, isPaused)
         }
 
         totalElapsedTime = runPhase(WorkoutPhase.COOLDOWN, coolDownTimeSec, setsCount, repsCount, totalElapsedTime, isPaused)

@@ -59,22 +59,8 @@ class WorkoutSettingsViewModel(
 
     fun onProfileSelected(profile: TabataProfile?) {
         _uiState.update { state ->
-            if (profile != null) {
-                state.copy(tabataSetup = TabataSetup.Preset(profile))
-            }
-            else {
-                state.copy(tabataSetup =
-                    TabataSetup.Custom(
-                        setsCount = 0,
-                        repsCount = 0,
-                        warmUpTimeSec = 0,
-                        workoutTimeSec = 0,
-                        relaxTimeSec = 0,
-                        breakTimeSec = 0,
-                        coolDownTimeSec = 0
-                    )
-                )
-            }
+            if (profile != null) state.copy(tabataSetup = TabataSetup.Preset(profile))
+            else state.copy(tabataSetup = TabataSetup.Custom())
         }
     }
 

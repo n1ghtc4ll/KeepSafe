@@ -8,9 +8,9 @@ sealed interface TabataSetup {
     ) : TabataSetup
 
     data class Custom(
-        val setsCount: Int = 0,
-        val repsCount: Int = 0,
-        val warmUpTimeSec: Int = 0,
+        val setsCount: Int = 1,
+        val repsCount: Int = 1,
+        val warmUpTimeSec: Int = 5,
         val warmUpColorHex: Long = 0xFFFFB74D,
         val workoutTimeSec: Int = 0,
         val workoutColorHex: Long = 0xFF81C784,

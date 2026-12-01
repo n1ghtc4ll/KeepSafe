@@ -2,8 +2,8 @@ package com.example.cardioproject.workout.presentation.model
 
 import com.example.cardioproject.settings.domain.model.HeartRateZone
 import com.example.cardioproject.workout.domain.model.WorkoutPhase
-import com.example.cardioproject.workout.presentation.util.formatAsHoursMinutesSeconds
-import com.example.cardioproject.workout.presentation.util.formatAsMinutesSeconds
+import com.example.cardioproject.core.common.util.formatAsHoursMinutesSeconds
+import com.example.cardioproject.core.common.util.formatAsMinutesSeconds
 
 data class ActiveWorkoutUiState(
     val currentPhase: WorkoutPhase = WorkoutPhase.WARMUP,

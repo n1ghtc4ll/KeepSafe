@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -36,6 +37,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
+import com.example.cardioproject.core.common.util.formatAsDateString
+import com.example.cardioproject.core.common.util.formatAsLong
 import com.example.cardioproject.core.ui.components.ColorPickerDialog
 import com.example.cardioproject.core.ui.theme.TabataPhaseColorsPalette
 import java.text.SimpleDateFormat
@@ -164,7 +167,10 @@ fun BirthDatePickerDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val datePickerState = rememberDatePickerState()
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = initialValue.formatAsLong(),
+        initialDisplayMode = DisplayMode.Input
+    )
 
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -172,8 +178,7 @@ fun BirthDatePickerDialog(
             TextButton(
                 onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
-                        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                        val formattedDate = formatter.format(Date(millis))
+                        val formattedDate = millis.formatAsDateString()
                         onConfirm(formattedDate)
                     } ?: onDismiss()
                 }
@@ -187,7 +192,7 @@ fun BirthDatePickerDialog(
     ) {
         DatePicker(
             state = datePickerState,
-            showModeToggle = false
+            showModeToggle = true
         )
     }
 }

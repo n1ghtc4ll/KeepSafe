@@ -298,8 +298,6 @@ fun SettingsScreen(
     }
 }
 
-// ---------- Preview ----------
-
 @Preview(showBackground = true, widthDp = 360, heightDp = 2000)
 @Composable
 private fun SettingsScreenPreview() {

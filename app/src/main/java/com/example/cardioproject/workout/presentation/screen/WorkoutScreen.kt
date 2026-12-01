@@ -52,14 +52,12 @@ import com.example.cardioproject.settings.domain.model.HeartRateZone
 import com.example.cardioproject.workout.domain.model.WorkoutPhase
 import com.example.cardioproject.workout.domain.model.WorkoutSettings
 import com.example.cardioproject.workout.presentation.model.ActiveWorkoutUiState
-import com.example.cardioproject.workout.presentation.util.formatAsMinutesSeconds
 import com.example.cardioproject.workout.presentation.util.getColorForPhase
 import com.example.cardioproject.workout.presentation.util.totalReps
 import com.example.cardioproject.workout.presentation.util.totalSets
 import com.example.cardioproject.workout.presentation.viewmodel.ActiveWorkoutViewModel
 import com.example.cardioproject.workout.ui.components.HeartRateCard
 import org.koin.androidx.compose.koinViewModel
-import java.util.Locale
 
 @Composable
 fun WorkoutScreen(

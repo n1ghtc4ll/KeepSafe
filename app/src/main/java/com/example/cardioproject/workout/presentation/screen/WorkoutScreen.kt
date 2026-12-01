@@ -214,7 +214,7 @@ fun WorkoutScreenContent(
 
             if (isTabataEnabled) {
                 TabataTimer(
-                    modifier = Modifier.weight(1f),
+                    //modifier = Modifier.weight(1f),
                     formattedTimeRemaining = uiState.tabataRemainingFormatted,
                     phase = uiState.currentPhase,
                     setInfo = Pair(uiState.currentSet, setRepCount.first),
@@ -254,9 +254,9 @@ fun TabataTimer(
             .fillMaxWidth()
             .background(gradientBrush, RoundedCornerShape(16.dp))
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-            .padding(vertical = 5.dp, horizontal = 10.dp),
+            .padding(vertical = 16.dp, horizontal = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
             text = formattedTimeRemaining,
@@ -266,27 +266,16 @@ fun TabataTimer(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "Сет: $setInfo",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    text = "Цикл: $repInfo",
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
             Text(
-                text = phase.phaseName,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Right,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                text = "Работа: $repInfo",
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                text = "Круг: $setInfo",
+                style = MaterialTheme.typography.titleLarge
             )
         }
     }

@@ -44,7 +44,7 @@ class WorkoutHistoryViewModel(
 
                 WorkoutSessionUi(
                     id = domainSession.id,
-                    title = "Тренировка",
+                    title = domainSession.title,
                     date = dateFormat.format(dateObj),
                     time = timeFormat.format(dateObj),
                     duration = durationString,
@@ -82,6 +82,7 @@ class WorkoutHistoryViewModel(
                 id = sessionUi.id,
                 dateTimestamp = timestamp,
                 durationSec = durationSec,
+                title = sessionUi.title,
                 tag = sessionUi.tag.toDomain(),
                 averageHeartRate = 0,
                 maxHeartRate = null,
@@ -97,9 +98,10 @@ class WorkoutHistoryViewModel(
         viewModelScope.launch {
             val session = WorkoutSession(
                 id = sessionUi.id,
-                dateTimestamp = 0, // Не важно для удаления
+                dateTimestamp = 0,
                 durationSec = 0,
-                tag = null,
+                title = sessionUi.title,
+                tag = sessionUi.tag.toDomain(),
                 averageHeartRate = 0,
                 maxHeartRate = null,
                 minHeartRate = null,

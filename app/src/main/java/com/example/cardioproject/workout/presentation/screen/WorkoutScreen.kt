@@ -31,6 +31,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -46,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.cardioproject.core.common.presentation.model.toUiTag
 import com.example.cardioproject.core.ui.theme.KeepSafeProjectTheme
 import com.example.cardioproject.core.ui.theme.spacing
 import com.example.cardioproject.settings.domain.model.HeartRateZone
@@ -57,6 +61,7 @@ import com.example.cardioproject.workout.presentation.util.totalReps
 import com.example.cardioproject.workout.presentation.util.totalSets
 import com.example.cardioproject.workout.presentation.viewmodel.ActiveWorkoutViewModel
 import com.example.cardioproject.workout.ui.components.HeartRateCard
+import com.example.cardioproject.workout.ui.components.SaveWorkoutDialog
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -66,6 +71,7 @@ fun WorkoutScreen(
     onFinish: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var showSaveDialog by remember { mutableStateOf(false) }
 
     val dynamicPhaseColor = settings.tabataSetup.getColorForPhase(uiState.currentPhase)
 
@@ -97,15 +103,33 @@ fun WorkoutScreen(
             settings.tabataSetup?.totalReps ?: 1
         ),
         onBackClick = {
-            viewModel.stopWorkout()
+            showSaveDialog = true
+            viewModel.togglePause()
         },
         onStopClick = {
-            viewModel.stopWorkout()
+            showSaveDialog = true
+            viewModel.togglePause()
         },
         onPauseClick = {
             viewModel.togglePause()
         }
     )
+
+    if (showSaveDialog) {
+        SaveWorkoutDialog(
+            initialTitle = settings.title,
+            initialTag = settings.selectedTag?.toUiTag(),
+            availableTags = uiState.availableTags,
+            onConfirmSave = { newTitle, newTag ->
+                showSaveDialog = false
+                viewModel.stopWorkout(newTitle, newTag)
+            },
+            onDismiss = {
+                showSaveDialog = false
+                viewModel.togglePause()
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

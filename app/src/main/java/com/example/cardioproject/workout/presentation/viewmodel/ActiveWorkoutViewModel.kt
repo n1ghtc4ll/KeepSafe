@@ -5,6 +5,9 @@ import android.media.ToneGenerator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.cardioproject.core.bluetooth.data.BleConnectionManager
+import com.example.cardioproject.core.common.presentation.model.WorkoutTagUi
+import com.example.cardioproject.core.common.presentation.model.toDomain
+import com.example.cardioproject.core.common.presentation.model.toUiTag
 import com.example.cardioproject.settings.domain.repository.SettingsRepository
 import com.example.cardioproject.workout.domain.model.WorkoutPhase
 import com.example.cardioproject.workout.domain.model.WorkoutSession
@@ -16,6 +19,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -31,9 +36,8 @@ class ActiveWorkoutViewModel(
     private val _uiState = MutableStateFlow(ActiveWorkoutUiState())
     val uiState = _uiState.asStateFlow()
 
-    private var settingsJob: Job? = null
-    private var timerJob: Job? = null
-    private var heartRateJob: Job? = null
+    private var workoutJob: Job? = null
+
     private val heartRateHistory = mutableListOf<Int>()
     private var currentSettings: WorkoutSettings? = null
     private var sessionStartTime: Long = 0
@@ -44,81 +48,97 @@ class ActiveWorkoutViewModel(
     private var isCurrentlyInCriticalZone = false
     private var signalVolume = 0.6f
 
-    fun startWorkout(settings: WorkoutSettings) {
-        if (heartRateJob?.isActive == true) return
+    init {
+        loadAvailableTags()
+    }
 
-        currentSettings = settings
-        sessionStartTime = System.currentTimeMillis()
-
-        settingsJob = viewModelScope.launch {
-            settingsRepository.observeSettings().collect { trainingSettings ->
-                isPhaseSoundEnabled = trainingSettings.phaseSoundEnabled
-                isCriticalPulseAlertEnabled = trainingSettings.criticalPulseAlertEnabled
-                
-                if (signalVolume != trainingSettings.signalVolume || toneGenerator == null) {
-                    signalVolume = trainingSettings.signalVolume
-                    val volumeInt = (signalVolume * 100).toInt().coerceIn(0, 100)
-                    toneGenerator?.release()
-                    toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, volumeInt)
-                }
-
-                _uiState.update { it.copy(
-                    hrZones = trainingSettings.heartRateZones,
-                    keepScreenOn = trainingSettings.keepScreenOnEnabled
-                ) }
-            }
-        }
-
-        heartRateJob = viewModelScope.launch {
-            bleConnectionManager.heartRateBpm.collect { bpm ->
-                if (bpm > 0) {
-                    onNewHeartRateReceived(bpm)
-                }
-            }
-        }
-
-        if (settings.isTabataEnabled && settings.tabataSetup != null) {
-            timerJob = viewModelScope.launch {
-                startTimerUseCase(settings.tabataSetup, { _uiState.value.isPaused }).collect { timerState ->
-                    val tabataRemainingSec = timerState.timeRemainingSec
-                    if (tabataRemainingSec in 1..3)
-                        playPhaseChangeSound(tabataRemainingSec)
-
-                    _uiState.update { it.copy(
-                        currentPhase = timerState.currentPhase,
-                        tabataTimerRemainingSec = timerState.timeRemainingSec,
-                        currentSet = timerState.currentSet,
-                        currentRep = timerState.currentRep,
-                        totalElapsedTimeSec = timerState.totalElapsedTimeSec
-                    )}
-
-                    if (timerState.currentPhase == WorkoutPhase.FINISHED) {
-                        finishWorkout()
-                    }
-                }
-            }
-        } else {
-            timerJob = viewModelScope.launch {
-                var elapsed = 0
-                while (true) {
-                    var msWaited = 0
-                    while (msWaited < 1000) {
-                        delay(100.milliseconds)
-                        if (!_uiState.value.isPaused) {
-                            msWaited += 100
-                        }
-                    }
-                    elapsed++
-                    _uiState.update { it.copy(
-                        currentPhase = WorkoutPhase.WORKOUT,
-                        totalElapsedTimeSec = elapsed,
-                        tabataTimerRemainingSec = elapsed
-                    )}
-                }
+    private fun loadAvailableTags() {
+        viewModelScope.launch {
+            val tags = settingsRepository.getTags()
+            _uiState.update {
+                it.copy(availableTags = tags.first().map { domainTag -> domainTag.toUiTag() })
             }
         }
     }
 
+    fun startWorkout(settings: WorkoutSettings) {
+        if (workoutJob != null) return
+
+        currentSettings = settings
+        sessionStartTime = System.currentTimeMillis()
+
+        workoutJob = viewModelScope.launch {
+            launch { observeWorkoutSettings() }
+            launch { observeHeartRate() }
+            launch { runTimer(settings) }
+        }
+    }
+
+    private suspend fun observeWorkoutSettings() {
+        settingsRepository.observeSettings().collect { trainingSettings ->
+            isPhaseSoundEnabled = trainingSettings.phaseSoundEnabled
+            isCriticalPulseAlertEnabled = trainingSettings.criticalPulseAlertEnabled
+
+            if (signalVolume != trainingSettings.signalVolume || toneGenerator == null) {
+                signalVolume = trainingSettings.signalVolume
+                val volumeInt = (signalVolume * 100).toInt().coerceIn(0, 100)
+                toneGenerator?.release()
+                toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, volumeInt)
+            }
+
+            _uiState.update { it.copy(
+                hrZones = trainingSettings.heartRateZones,
+                keepScreenOn = trainingSettings.keepScreenOnEnabled
+            ) }
+        }
+    }
+
+    private suspend fun observeHeartRate() {
+        bleConnectionManager.heartRateBpm.collect { bpm ->
+            if (bpm > 0) onNewHeartRateReceived(bpm)
+        }
+    }
+
+    private suspend fun runTimer(settings: WorkoutSettings) {
+        if (settings.isTabataEnabled && settings.tabataSetup != null) {
+            startTimerUseCase(settings.tabataSetup, { _uiState.value.isPaused }).collect { timerState ->
+                val tabataRemainingSec = timerState.timeRemainingSec
+                if (tabataRemainingSec in 1..3)
+                    playPhaseChangeSound(tabataRemainingSec)
+
+                _uiState.update { it.copy(
+                    currentPhase = timerState.currentPhase,
+                    tabataTimerRemainingSec = timerState.timeRemainingSec,
+                    currentSet = timerState.currentSet,
+                    currentRep = timerState.currentRep,
+                    totalElapsedTimeSec = timerState.totalElapsedTimeSec
+                )}
+
+                if (timerState.currentPhase == WorkoutPhase.FINISHED) {
+                    finishWorkout()
+                }
+            }
+        } else {
+            var elapsed = 0
+            while (true) {
+                var msWaited = 0
+                while (msWaited < 1000) {
+                    delay(100.milliseconds)
+                    if (!_uiState.value.isPaused) {
+                        msWaited += 100
+                    }
+                }
+                elapsed++
+                _uiState.update {
+                    it.copy(
+                        currentPhase = WorkoutPhase.WORKOUT,
+                        totalElapsedTimeSec = elapsed,
+                        tabataTimerRemainingSec = elapsed
+                    )
+                }
+            }
+        }
+    }
 
     private fun playPhaseChangeSound(remainingSeconds: Int) {
         if (!isPhaseSoundEnabled) return
@@ -155,14 +175,13 @@ class ActiveWorkoutViewModel(
         _uiState.update { it.copy(isPaused = !it.isPaused) }
     }
 
-    fun stopWorkout() {
+    fun stopWorkout(title: String, tag: WorkoutTagUi?) {
+        currentSettings = currentSettings?.copy(title = title, selectedTag = tag?.toDomain())
         finishWorkout()
     }
 
     private fun finishWorkout() {
-        settingsJob?.cancel()
-        timerJob?.cancel()
-        heartRateJob?.cancel()
+        workoutJob?.cancel()
         _uiState.update { it.copy(currentPhase = WorkoutPhase.FINISHED) }
         saveSessionToDatabase()
     }
@@ -176,6 +195,7 @@ class ActiveWorkoutViewModel(
                 id = UUID.randomUUID().toString(),
                 dateTimestamp = sessionStartTime,
                 durationSec = finalState.totalElapsedTimeSec,
+                title = settings.title,
                 tag = settings.selectedTag,
                 averageHeartRate = if (heartRateHistory.isNotEmpty()) heartRateHistory.average()
                     .toInt() else 0,

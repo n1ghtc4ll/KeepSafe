@@ -6,6 +6,7 @@ data class WorkoutSession(
     val id: String,
     val dateTimestamp: Long,
     val durationSec: Int,
+    val title: String,
     val tag: Tag?,
     val averageHeartRate: Int?,
     val maxHeartRate: Int?,

@@ -10,6 +10,7 @@ data class WorkoutSessionDbEntity(
     @PrimaryKey val id: String,
     val dateTimestamp: Long,
     val durationSec: Int,
+    val title: String,
     val tagId: String?,
     val averageHeartRate: Int?,
     val maxHeartRate: Int?,

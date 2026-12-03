@@ -1,12 +1,5 @@
 package com.example.cardioproject.anthrodiary.data.local
 
-import android.content.Context
-import androidx.room.Database
-import androidx.room.Room
-import androidx.room.RoomDatabase
-import com.example.cardioproject.anthrodiary.data.local.dao.AnthroMeasurementDao
-import com.example.cardioproject.anthrodiary.data.local.entity.AnthroMeasurementEntity
-
 /*
 @Database(entities = [AnthroMeasurementEntity::class], version = 1, exportSchema = false)
 abstract class AnthroDiaryDatabase : RoomDatabase() {

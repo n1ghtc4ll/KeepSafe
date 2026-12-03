@@ -1,13 +1,11 @@
 package com.example.cardioproject.settings.presentation.viewmodel
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.cardioproject.core.common.domain.model.TabataProfile
 import com.example.cardioproject.settings.domain.repository.SettingsRepository
 import com.example.cardioproject.settings.presentation.model.PhaseType
 import com.example.cardioproject.settings.presentation.model.ProfileBuilderUiState
-import com.example.cardioproject.workout.domain.model.TabataSetup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

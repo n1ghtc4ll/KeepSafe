@@ -1,7 +1,6 @@
 package com.example.cardioproject.settings.presentation.viewmodel
 
 import android.Manifest
-import android.util.Log
 import androidx.annotation.RequiresPermission
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

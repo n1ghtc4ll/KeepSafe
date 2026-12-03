@@ -5,9 +5,7 @@ import android.bluetooth.le.ScanResult
 import androidx.annotation.RequiresPermission
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.scan
 import kotlin.time.Duration.Companion.milliseconds

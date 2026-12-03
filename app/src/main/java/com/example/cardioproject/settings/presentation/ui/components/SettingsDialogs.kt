@@ -41,9 +41,6 @@ import com.example.cardioproject.core.common.util.formatAsDateString
 import com.example.cardioproject.core.common.util.formatAsLong
 import com.example.cardioproject.core.ui.components.ColorPickerDialog
 import com.example.cardioproject.core.ui.theme.TabataPhaseColorsPalette
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun TagInputDialog(

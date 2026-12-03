@@ -1,6 +1,5 @@
 package com.example.cardioproject.workout.domain.usecase
 
-import com.example.cardioproject.core.common.domain.model.TabataProfile
 import com.example.cardioproject.workout.domain.model.TabataSetup
 import com.example.cardioproject.workout.domain.model.WorkoutPhase
 import com.example.cardioproject.workout.domain.model.WorkoutTimerState

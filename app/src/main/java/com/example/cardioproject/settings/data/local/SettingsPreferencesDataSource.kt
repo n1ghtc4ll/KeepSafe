@@ -10,7 +10,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.cardioproject.settings.data.local.dto.HeartRateZoneDto
 import kotlinx.coroutines.flow.Flow
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private val Context.trainingSettingsDataStore by preferencesDataStore(name = "training_settings")

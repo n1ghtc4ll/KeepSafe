@@ -42,4 +42,8 @@ class WorkoutSessionRepositoryImpl(
     override suspend fun deleteWorkout(session: WorkoutSession) {
         workoutDao.deleteWorkout(session.toEntity())
     }
+
+    override suspend fun deleteWorkoutsByIds(ids: List<String>) {
+        workoutDao.deleteWorkoutsByIds(ids)
+    }
 }

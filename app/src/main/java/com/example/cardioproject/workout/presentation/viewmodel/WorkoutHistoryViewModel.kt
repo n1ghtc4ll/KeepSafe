@@ -111,4 +111,10 @@ class WorkoutHistoryViewModel(
         }
     }
 
+    fun deleteWorkoutsByIds(ids: List<String>) {
+        viewModelScope.launch {
+            repository.deleteWorkoutsByIds(ids)
+        }
+    }
+
 }

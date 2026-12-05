@@ -16,7 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.cardioproject.core.common.presentation.model.WorkoutTagUi
-import com.example.cardioproject.core.ui.components.LabelDropdownMenu
+import com.example.cardioproject.core.ui.components.OutlinedDropdownMenu
 import com.example.cardioproject.core.ui.theme.KeepSafeProjectTheme
 import com.example.cardioproject.core.ui.theme.TabataPhaseColorsPalette
 import com.example.cardioproject.core.ui.theme.spacing
@@ -51,12 +51,14 @@ fun SaveWorkoutDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                LabelDropdownMenu(
+
+                OutlinedDropdownMenu(
                     label = "Тег",
                     items = availableTags,
                     selectedItem = selectedTag,
                     itemLabel = { it.name },
-                    onItemSelected = { if (it != null) selectedTag = it }
+                    onItemSelected = { selectedTag = it },
+                    placeholder = "Без тега"
                 )
             }
         },

@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -39,17 +40,19 @@ fun <T> LabelDropdownMenu(
     selectedItem: T?,
     itemLabel: (T) -> String,
     onItemSelected: (T?) -> Unit,
+    modifier: Modifier = Modifier,
+    labelStyle: TextStyle = TextStyle(fontSize = 20.sp),
+    textStyle: TextStyle = TextStyle(fontSize = 16.sp, color = Color.Black)
 ) {
     var expanded by remember { mutableStateOf(false) }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .height(44.dp)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
-    )
-    {
-        Text(text = label, fontSize = 20.sp, modifier = Modifier.weight(2f))
+    ) {
+        Text(text = label, style = labelStyle, modifier = Modifier.weight(2f))
 
         Spacer(modifier = Modifier.width(16.dp))
 
@@ -69,8 +72,7 @@ fun <T> LabelDropdownMenu(
             ) {
                 Text(
                     text = selectedItem?.let { itemLabel(it) } ?: "Выбрать",
-                    fontSize = 16.sp,
-                    color = Color.Black
+                    style = textStyle
                 )
                 Icon(
                     imageVector = if (expanded) Icons.Filled.ArrowDropUp else Icons.Filled.ArrowDropDown,
@@ -86,7 +88,7 @@ fun <T> LabelDropdownMenu(
             ) {
                 items.forEach { item ->
                     DropdownMenuItem(
-                        text = { Text(itemLabel(item)) },
+                        text = { Text(itemLabel(item), style = textStyle) },
                         onClick = {
                             onItemSelected(item)
                             expanded = false

@@ -24,17 +24,20 @@ import androidx.compose.ui.unit.sp
 fun LabelTextField(
     label: String,
     value: String,
-    onValueChange: (String) -> Unit
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    labelStyle: TextStyle = TextStyle(fontSize = 20.sp),
+    textStyle: TextStyle = TextStyle(fontSize = 16.sp, color = Color.Black)
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(44.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            fontSize = 20.sp,
+            style = labelStyle,
             modifier = Modifier.weight(2f)
         )
 
@@ -55,10 +58,7 @@ fun LabelTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = TextStyle(
-                    fontSize = 16.sp,
-                    color = Color.Black
-                ),
+                textStyle = textStyle,
                 cursorBrush = SolidColor(Color.Black),
                 modifier = Modifier.fillMaxWidth()
             )

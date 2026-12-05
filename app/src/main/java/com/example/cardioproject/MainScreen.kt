@@ -126,14 +126,15 @@ fun MainScreen() {
                         onWorkoutClick = { id ->
                             topLevelBackStack.add(WorkoutDetails(id))
                         },
-                        onAddWorkout = { session ->
-                            viewModel.saveWorkout(session)
-                        },
+                        //onAddWorkout = { },
                         onEditWorkout = { session ->
                             viewModel.saveWorkout(session)
                         },
                         onDeleteWorkout = { session ->
                             viewModel.deleteWorkout(session)
+                        },
+                        onDeleteWorkouts = { ids ->
+                            viewModel.deleteWorkoutsByIds(ids)
                         }
                     )
                 }

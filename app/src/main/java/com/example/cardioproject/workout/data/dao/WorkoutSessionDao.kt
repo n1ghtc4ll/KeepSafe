@@ -23,6 +23,9 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_session_history WHERE id = :id")
     fun getWorkoutById(id: String): Flow<WorkoutSessionDbEntity?>
 
+    @Query("DELETE FROM workout_session_history WHERE id IN (:ids)")
+    suspend fun deleteWorkoutsByIds(ids: List<String>)
+
     @Delete
     suspend fun deleteWorkout(workout: WorkoutSessionDbEntity)
 }

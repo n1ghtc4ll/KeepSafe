@@ -9,4 +9,5 @@ interface WorkoutSessionRepository {
     fun getWorkoutHistory(): Flow<List<WorkoutSession>>
     fun getWorkoutById(id: String): Flow<WorkoutSession?>
     suspend fun deleteWorkout(session: WorkoutSession)
+    suspend fun deleteWorkoutsByIds(ids: List<String>)
 }

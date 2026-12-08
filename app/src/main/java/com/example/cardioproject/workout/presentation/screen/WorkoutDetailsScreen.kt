@@ -1,7 +1,7 @@
 package com.example.cardioproject.workout.presentation.screen
 
 import android.R
-import androidx.compose.foundation.Canvas
+import com.example.cardioproject.workout.ui.components.HeartRateChartWithZones
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,9 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -64,7 +62,6 @@ private val CardBackground = Color(0xFFFFFFFF)
 private val AccentPurple = Color(0xFF6750A4)
 private val TextDark = Color(0xFF1D1B20)
 private val TextGray = Color(0xFF79747E)
-private val GraphLineColor = Color(0xFFE91E63)
 
 // Цвета для создания новых тегов
 private val TagColors = listOf(
@@ -201,16 +198,11 @@ fun WorkoutDetailsScreen(
             color = TextDark
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .background(CardBackground, RoundedCornerShape(16.dp))
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            HeartRateGraph()
-        }
+        HeartRateChartWithZones(
+            heartRateHistory = workout.heartRateHistory,
+            zones = workout.zones,
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -228,13 +220,13 @@ fun WorkoutDetailsScreen(
             StatCard(
                 modifier = Modifier.weight(1f),
                 title = "Средний пульс",
-                value = "145", // В будущем здесь будет расчет из данных
+                value = if (workout.averageHeartRate > 0) "${workout.averageHeartRate}" else "—",
                 unit = "уд/мин"
             )
             StatCard(
                 modifier = Modifier.weight(1f),
                 title = "Макс. пульс",
-                value = "172", // В будущем здесь будет расчет из данных
+                value = if (workout.maxHeartRate > 0) "${workout.maxHeartRate}" else "—",
                 unit = "уд/мин"
             )
         }
@@ -245,16 +237,15 @@ fun WorkoutDetailsScreen(
         ) {
             StatCard(
                 modifier = Modifier.weight(1f),
-                title = "Сжигание",
-                value = "420", // Расчет на основе веса/пульса
-                unit = "ккал"
+                title = "Мин. пульс",
+                value = if (workout.minHeartRate > 0) "${workout.minHeartRate}" else "—",
+                unit = "уд/мин"
             )
             StatCard(
                 modifier = Modifier.weight(1f),
                 title = "Длительность",
-                // Оставляем минуты от длительности для красоты
-                value = workout.duration.split(":").getOrNull(1) ?: "00",
-                unit = "мин"
+                value = workout.duration,
+                unit = ""
             )
         }
     }
@@ -420,47 +411,7 @@ fun StatCard(modifier: Modifier = Modifier, title: String, value: String, unit: 
     }
 }
 
-@Composable
-fun HeartRateGraph() {
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val width = size.width
-        val height = size.height
 
-        val lineCount = 4
-        for (i in 0..lineCount) {
-            val y = height * (i.toFloat() / lineCount)
-            drawLine(
-                color = Color.LightGray.copy(alpha = 0.5f),
-                start = Offset(0f, y),
-                end = Offset(width, y),
-                strokeWidth = 1f
-            )
-        }
-
-        val path = Path()
-        path.moveTo(0f, height * 0.8f)
-        path.lineTo(width * 0.1f, height * 0.7f)
-        path.lineTo(width * 0.2f, height * 0.3f)
-        path.lineTo(width * 0.3f, height * 0.4f)
-        path.lineTo(width * 0.4f, height * 0.35f)
-        path.lineTo(width * 0.5f, height * 0.2f)
-        path.lineTo(width * 0.6f, height * 0.5f)
-        path.lineTo(width * 0.7f, height * 0.45f)
-        path.lineTo(width * 0.8f, height * 0.6f)
-        path.lineTo(width * 0.9f, height * 0.55f)
-        path.lineTo(width, height * 0.75f)
-
-        drawPath(
-            path = path,
-            color = GraphLineColor,
-            style = Stroke(
-                width = 4.dp.toPx(),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
-            )
-        )
-    }
-}
 
 @Preview(showBackground = true)
 @Composable

@@ -1,0 +1,304 @@
+package com.example.cardioproject.workout.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.cardioproject.core.ui.theme.Zone1Blue
+import com.example.cardioproject.core.ui.theme.Zone2Green
+import com.example.cardioproject.core.ui.theme.Zone3Yellow
+import com.example.cardioproject.core.ui.theme.Zone4Red
+import com.example.cardioproject.settings.domain.model.HeartRateZone
+
+@Composable
+fun HeartRateChartWithZones(
+    heartRateHistory: List<Int>,
+    zones: List<HeartRateZone>,
+    modifier: Modifier = Modifier
+) {
+    val minBpm = zones.minOfOrNull { it.lowerBpm }?.toFloat() ?: 40f
+    val maxBpm = zones.maxOfOrNull { it.upperBpm }?.toFloat() ?: 200f
+    val totalRange = (maxBpm - minBpm).coerceAtLeast(1f)
+
+    var scaleX by remember { mutableFloatStateOf(1f) }
+    var offsetX by remember { mutableFloatStateOf(0f) }
+    var canvasWidth by remember { mutableFloatStateOf(1f) }
+
+    val textMeasurer = rememberTextMeasurer()
+    val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryColor = MaterialTheme.colorScheme.primary
+
+    val startBpmStep = ((minBpm.toInt() / 20) * 20).coerceAtLeast(0)
+    val endBpmStep = (((maxBpm.toInt() + 19) / 20) * 20)
+    val bpmSteps = (startBpmStep..endBpmStep step 20).filter { it.toFloat() in minBpm..maxBpm }
+
+    val niceSteps = listOf(1, 2, 5, 10, 15, 30, 60, 120, 180, 300, 600, 1200, 1800, 3600)
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))
+            .padding(12.dp)
+    ) {
+        val hasBoundedHeight = constraints.hasBoundedHeight && maxHeight != Dp.Unspecified && maxHeight < 1000.dp
+
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                modifier = if (hasBoundedHeight) {
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .clipToBounds()
+                } else {
+                    Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clipToBounds()
+                }
+                .onSizeChanged { canvasWidth = (it.width.toFloat() - 36.dp.value * 2f).coerceAtLeast(1f) }
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        val newScale = (scaleX * zoom).coerceIn(1f, 10f)
+                        val contentWidth = canvasWidth * newScale
+                        val maxScroll = (contentWidth - canvasWidth).coerceAtLeast(0f)
+
+                        val newOffset = (offsetX + pan.x).coerceIn(-maxScroll, 0f)
+
+                        scaleX = newScale
+                        offsetX = newOffset
+                    }
+                }
+            ) {
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val yAxisMarginLeft = 32.dp.toPx()
+                    val xAxisMarginBottom = 22.dp.toPx()
+                    val topMargin = 10.dp.toPx()
+
+                    val graphWidth = size.width - yAxisMarginLeft
+                    val graphHeight = size.height - xAxisMarginBottom - topMargin
+                    val heightPerBpm = graphHeight / totalRange
+
+                    val totalSeconds = heartRateHistory.size
+                    val visibleSpanSec = (totalSeconds / scaleX).coerceAtLeast(1f)
+                    val rawStep = visibleSpanSec / 5f
+                    val stepSec = niceSteps.firstOrNull { it >= rawStep } ?: 3600
+
+                    clipRect(
+                        left = yAxisMarginLeft,
+                        top = topMargin,
+                        right = size.width,
+                        bottom = topMargin + graphHeight
+                    ) {
+                        zones.forEach { zone ->
+                            val topY = topMargin + graphHeight - ((zone.upperBpm.toFloat() - minBpm) * heightPerBpm)
+                            val bottomY = topMargin + graphHeight - ((zone.lowerBpm.toFloat() - minBpm) * heightPerBpm)
+
+                            val zoneColor = when (zone.label) {
+                                "Зона 1" -> Zone1Blue.copy(alpha = 0.2f)
+                                "Зона 2" -> Zone2Green.copy(alpha = 0.2f)
+                                "Зона 3" -> Zone3Yellow.copy(alpha = 0.2f)
+                                "Зона 4" -> Zone4Red.copy(alpha = 0.2f)
+                                else -> Color(0xFFE57373).copy(alpha = 0.2f)
+                            }
+
+                            drawRect(
+                                color = zoneColor,
+                                topLeft = Offset(yAxisMarginLeft, topY.coerceIn(topMargin, topMargin + graphHeight)),
+                                size = Size(graphWidth, (bottomY - topY).coerceAtLeast(1f))
+                            )
+                        }
+
+                        bpmSteps.forEach { bpm ->
+                            val y = topMargin + graphHeight - ((bpm.toFloat() - minBpm) * heightPerBpm)
+                            if (y in topMargin..(topMargin + graphHeight)) {
+                                drawLine(
+                                    color = Color.LightGray.copy(alpha = 0.35f),
+                                    start = Offset(yAxisMarginLeft, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = 1.dp.toPx()
+                                )
+                            }
+                        }
+
+                        if (totalSeconds > 0) {
+                            val totalWidth = graphWidth * scaleX
+                            var t = 0
+                            while (t <= totalSeconds) {
+                                val progress = t.toFloat() / totalSeconds.coerceAtLeast(1)
+                                val x = yAxisMarginLeft + offsetX + progress * totalWidth
+                                if (x in (yAxisMarginLeft - 1f)..(size.width + 1f)) {
+                                    drawLine(
+                                        color = Color.LightGray.copy(alpha = 0.3f),
+                                        start = Offset(x, topMargin),
+                                        end = Offset(x, topMargin + graphHeight),
+                                        strokeWidth = 1.dp.toPx()
+                                    )
+                                }
+                                t += stepSec
+                            }
+                        }
+
+                        if (heartRateHistory.size >= 2) {
+                            val totalWidth = graphWidth * scaleX
+                            val widthStep = totalWidth / (heartRateHistory.size - 1).coerceAtLeast(1)
+                            val path = Path().apply {
+                                heartRateHistory.forEachIndexed { index, bpm ->
+                                    val x = yAxisMarginLeft + offsetX + index * widthStep
+                                    val y = topMargin + graphHeight - ((bpm.toFloat() - minBpm) * heightPerBpm)
+                                    if (index == 0) moveTo(x, y) else lineTo(x, y)
+                                }
+                            }
+
+                            drawPath(
+                                path = path,
+                                color = Color(0xFF7C6BFF),
+                                style = Stroke(width = 2.5.dp.toPx())
+                            )
+                        }
+                    }
+
+                    drawLine(
+                        color = axisColor.copy(alpha = 0.6f),
+                        start = Offset(yAxisMarginLeft, topMargin),
+                        end = Offset(yAxisMarginLeft, topMargin + graphHeight),
+                        strokeWidth = 1.5.dp.toPx()
+                    )
+
+                    drawLine(
+                        color = axisColor.copy(alpha = 0.6f),
+                        start = Offset(yAxisMarginLeft, topMargin + graphHeight),
+                        end = Offset(size.width, topMargin + graphHeight),
+                        strokeWidth = 1.5.dp.toPx()
+                    )
+
+                    bpmSteps.forEach { bpm ->
+                        val y = topMargin + graphHeight - ((bpm.toFloat() - minBpm) * heightPerBpm)
+                        if (y in (topMargin - 2f)..(topMargin + graphHeight + 2f)) {
+                            // Засечка Y
+                            drawLine(
+                                color = axisColor,
+                                start = Offset(yAxisMarginLeft - 4.dp.toPx(), y),
+                                end = Offset(yAxisMarginLeft, y),
+                                strokeWidth = 1.5.dp.toPx()
+                            )
+
+                            val textResult = textMeasurer.measure(
+                                text = "$bpm",
+                                style = TextStyle(
+                                    fontSize = 10.sp,
+                                    color = axisColor,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                            drawText(
+                                textLayoutResult = textResult,
+                                topLeft = Offset(
+                                    x = yAxisMarginLeft - 6.dp.toPx() - textResult.size.width,
+                                    y = y - textResult.size.height / 2f
+                                )
+                            )
+                        }
+                    }
+
+                    if (totalSeconds > 0) {
+                        val totalWidth = graphWidth * scaleX
+                        var t = 0
+                        while (t <= totalSeconds) {
+                            val progress = t.toFloat() / totalSeconds.coerceAtLeast(1)
+                            val x = yAxisMarginLeft + offsetX + progress * totalWidth
+
+                            if (x in yAxisMarginLeft..(size.width + 1f)) {
+                                drawLine(
+                                    color = axisColor,
+                                    start = Offset(x, topMargin + graphHeight),
+                                    end = Offset(x, topMargin + graphHeight + 4.dp.toPx()),
+                                    strokeWidth = 1.5.dp.toPx()
+                                )
+
+                                val labelText = if (stepSec >= 60) {
+                                    "${t / 60}м${if (t % 60 != 0) "${t % 60}с" else ""}"
+                                } else {
+                                    "${t}с"
+                                }
+
+                                val textResult = textMeasurer.measure(
+                                    text = labelText,
+                                    style = TextStyle(fontSize = 10.sp, color = axisColor)
+                                )
+
+                                val labelX = (x - textResult.size.width / 2f)
+                                    .coerceIn(yAxisMarginLeft, size.width - textResult.size.width)
+
+                                drawText(
+                                    textLayoutResult = textResult,
+                                    topLeft = Offset(
+                                        x = labelX,
+                                        y = topMargin + graphHeight + 5.dp.toPx()
+                                    )
+                                )
+                            }
+                            t += stepSec
+                        }
+                    }
+
+                    if (scaleX > 1.01f) {
+                        val trackY = topMargin + graphHeight - 2.dp.toPx()
+                        val trackWidth = graphWidth
+                        val trackHeight = 3.dp.toPx()
+
+                        drawRoundRect(
+                            color = Color.LightGray.copy(alpha = 0.3f),
+                            topLeft = Offset(yAxisMarginLeft, trackY),
+                            size = Size(trackWidth, trackHeight),
+                            cornerRadius = CornerRadius(trackHeight / 2f)
+                        )
+
+                        val thumbWidth = (trackWidth / scaleX).coerceAtLeast(16.dp.toPx())
+                        val maxScroll = trackWidth * scaleX - trackWidth
+                        val scrollRatio = if (maxScroll > 0) (-offsetX / maxScroll) else 0f
+                        val thumbLeft = yAxisMarginLeft + (scrollRatio * (trackWidth - thumbWidth)).coerceIn(0f, trackWidth - thumbWidth)
+
+                        drawRoundRect(
+                            color = primaryColor.copy(alpha = 0.85f),
+                            topLeft = Offset(thumbLeft, trackY),
+                            size = Size(thumbWidth, trackHeight),
+                            cornerRadius = CornerRadius(trackHeight / 2f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

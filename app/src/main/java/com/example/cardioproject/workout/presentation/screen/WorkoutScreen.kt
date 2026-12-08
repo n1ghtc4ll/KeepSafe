@@ -1,6 +1,5 @@
 package com.example.cardioproject.workout.presentation.screen
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +59,7 @@ import com.example.cardioproject.workout.presentation.util.totalReps
 import com.example.cardioproject.workout.presentation.util.totalSets
 import com.example.cardioproject.workout.presentation.viewmodel.ActiveWorkoutViewModel
 import com.example.cardioproject.workout.ui.components.HeartRateCard
+import com.example.cardioproject.workout.ui.components.HeartRateChartWithZones
 import com.example.cardioproject.workout.ui.components.SaveWorkoutDialog
 import org.koin.androidx.compose.koinViewModel
 
@@ -304,151 +304,7 @@ fun TabataTimer(
     }
 }
 
-@Composable
-fun HeartRateChartWithZones(
-    heartRateHistory: List<Int>,
-    zones: List<HeartRateZone>,
-    modifier: Modifier = Modifier
-) {
-    val minBpm = zones.minOfOrNull { it.lowerBpm }?.toFloat() ?: 40f
-    val maxBpm = zones.maxOfOrNull { it.upperBpm }?.toFloat() ?: 200f
-    val totalRange = (maxBpm - minBpm).coerceAtLeast(1f)
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
-    ) {
-        // Основная область: Шкала Y слева + сам графический Canvas справа
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Шкала Y слева (фиксированной ширины, текст выровнен по правому краю)
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(end = 4.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.End
-            ) {
-                Text(
-                    text = "${maxBpm.toInt()}",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = "${((maxBpm + minBpm) / 2).toInt()}",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "${minBpm.toInt()}",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            // Сам график внутри Box
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            ) {
-                // СЛОЙ 1: Зоны и сетка
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    val heightPerBpm = size.height / totalRange
-
-                    zones.forEach { zone ->
-                        val topY = size.height - ((zone.upperBpm.toFloat() - minBpm) * heightPerBpm)
-                        val bottomY = size.height - ((zone.lowerBpm.toFloat() - minBpm) * heightPerBpm)
-
-                        val zoneColor = when (zone.label) {
-                            "Зона 1" -> Color(0xFF64B5F6).copy(alpha = 0.25f)
-                            "Зона 2" -> Color(0xFF81C784).copy(alpha = 0.25f)
-                            "Зона 3" -> Color(0xFFFFB74D).copy(alpha = 0.25f)
-                            else -> Color(0xFFE57373).copy(alpha = 0.25f)
-                        }
-
-                        drawRect(
-                            color = zoneColor,
-                            topLeft = Offset(0f, topY.coerceIn(0f, size.height)),
-                            size = Size(size.width, (bottomY - topY).coerceAtLeast(2f))
-                        )
-                    }
-
-                    // Горизонтальные линии сетки
-                    val steps = 4
-                    for (i in 0..steps) {
-                        val y = size.height - (i * (size.height / steps))
-                        drawLine(
-                            color = Color.LightGray.copy(alpha = 0.7f),
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 1.dp.toPx()
-                        )
-                    }
-                }
-
-                // СЛОЙ 2: Линия пульса
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    if (heartRateHistory.size < 2) return@Canvas
-
-                    val widthStep = size.width / (heartRateHistory.size - 1).coerceAtLeast(1)
-                    val heightPerBpm = size.height / totalRange
-
-                    val path = Path().apply {
-                        heartRateHistory.forEachIndexed { index, bpm ->
-                            val x = index * widthStep
-                            val y = size.height - ((bpm.toFloat() - minBpm) * heightPerBpm)
-                            if (index == 0) moveTo(x, y) else lineTo(x, y)
-                        }
-                    }
-
-                    drawPath(
-                        path = path,
-                        color = Color(0xFF7C6BFF),
-                        style = Stroke(width = 3.dp.toPx())
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // Шкала X снизу (смещена вправо на ширину левой шкалы, чтобы ровно совпадать с началом графика)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 40.dp), // Отступ равен ширине колонки шкалы Y
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            val totalSeconds = heartRateHistory.size
-            Text(
-                text = "0с",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall
-            )
-            if (totalSeconds > 5) {
-                Text(
-                    text = "${totalSeconds / 2}с",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall
-                )
-                Text(
-                    text = "${totalSeconds}с",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall
-                )
-            }
-        }
-    }
-}
 
 @Preview(showBackground = true, apiLevel = 37)
 @Composable

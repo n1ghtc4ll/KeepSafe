@@ -37,7 +37,8 @@ val workoutModule = module {
     viewModel { parameters ->
         WorkoutDetailsViewModel(
             workoutId = parameters.get(),
-            repository = get()
+            repository = get(),
+            settingsRepository = get()
         )
     }
 }

@@ -1,5 +1,9 @@
 package com.example.cardioproject.workout.presentation.screen
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -40,8 +44,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.cardioproject.workout.service.WorkoutService
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -73,6 +83,91 @@ fun WorkoutScreen(
     var showSaveDialog by remember { mutableStateOf(false) }
 
     val dynamicPhaseColor = settings.tabataSetup.getColorForPhase(uiState.currentPhase)
+    var previousPhase by remember { mutableStateOf<WorkoutPhase?>(null) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isScreenResumed by remember { mutableStateOf(true) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                isScreenResumed = true
+            } else if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                isScreenResumed = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    val context = LocalContext.current
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val permissionLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { }
+        LaunchedEffect(Unit) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    DisposableEffect(settings.title) {
+        WorkoutService.start(context, settings.title)
+        onDispose {
+            WorkoutService.stop(context)
+        }
+    }
+
+    LaunchedEffect(
+        uiState.totalElapsedFormatted,
+        uiState.tabataRemainingFormatted,
+        uiState.currentHeartRate,
+        uiState.currentPhase,
+        uiState.currentSet,
+        uiState.currentRep,
+        isScreenResumed
+    ) {
+        if (uiState.currentPhase == WorkoutPhase.FINISHED) {
+            WorkoutService.stop(context)
+        } else {
+            val phaseChanged = previousPhase != null && previousPhase != uiState.currentPhase
+            previousPhase = uiState.currentPhase
+
+            val shouldAlertPhaseChange = phaseChanged && !isScreenResumed
+
+            val timerText = if (settings.isTabataEnabled) {
+                uiState.tabataRemainingFormatted
+            } else {
+                uiState.totalElapsedFormatted
+            }
+
+            val subInfo = if (settings.isTabataEnabled) {
+                val totalSets = settings.tabataSetup?.totalSets ?: 1
+                val totalReps = settings.tabataSetup?.totalReps ?: 1
+                "Круг: ${uiState.currentSet}/$totalSets • Работа: ${uiState.currentRep}/$totalReps"
+            } else {
+                ""
+            }
+
+            val phaseColorInt = if (settings.isTabataEnabled) {
+                dynamicPhaseColor.toArgb()
+            } else {
+                android.graphics.Color.WHITE
+            }
+
+            WorkoutService.update(
+                context = context,
+                isTabataEnabled = settings.isTabataEnabled,
+                timerText = timerText,
+                subInfo = subInfo,
+                heartRate = uiState.currentHeartRate,
+                phaseColorInt = phaseColorInt,
+                hasPhaseChanged = shouldAlertPhaseChange
+            )
+        }
+    }
 
     val view = LocalView.current
     DisposableEffect(uiState.keepScreenOn) {
@@ -88,6 +183,7 @@ fun WorkoutScreen(
 
     LaunchedEffect(uiState.currentPhase) {
         if (uiState.currentPhase == WorkoutPhase.FINISHED) {
+            WorkoutService.stop(context)
             onFinish()
         }
     }

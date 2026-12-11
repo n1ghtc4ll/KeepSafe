@@ -20,6 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,13 +63,25 @@ fun HeartRateCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "${heartRate ?: "–"}",
+            val rateText = heartRate?.toString() ?: "–"
+            val rateStyle = MaterialTheme.typography.displayLarge.copy(
                 fontSize = 120.sp,
-                fontWeight = FontWeight.Light,
-                color = Color.Black,
+                fontWeight = FontWeight.SemiBold,
                 lineHeight = 110.sp
             )
+            val outlineWidth = with(LocalDensity.current) { 8.dp.toPx() }
+
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = rateText,
+                    modifier = Modifier.clearAndSetSemantics {},
+                    color = Color.Black,
+                    style = rateStyle.copy(
+                        drawStyle = Stroke(width = outlineWidth, join = StrokeJoin.Round)
+                    )
+                )
+                Text(text = rateText, color = Color.White, style = rateStyle)
+            }
 
             HorizontalDivider(
                 modifier = Modifier

@@ -11,6 +11,7 @@ import com.example.cardioproject.workout.presentation.model.WorkoutSessionUi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -26,6 +27,12 @@ class WorkoutDetailsViewModel(
     private val dateFormat = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
 
+    private val untagged = WorkoutTagUi("0", "Без тега", "#808080", false)
+
+    val availableTags = settingsRepository.getTags()
+        .map { tags -> tags.map { it.toUiTag(editable = false) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val workout = combine(
         repository.getWorkoutById(workoutId),
         settingsRepository.observeSettings()
@@ -38,8 +45,7 @@ class WorkoutDetailsViewModel(
         val s = domainSession.durationSec % 60
         val durationString = String.format(Locale.getDefault(), "%02d:%02d:%02d", h, m, s)
 
-        val uiTag = domainSession.tag?.toUiTag(false)
-            ?: WorkoutTagUi("0", "Без тега", "#808080", false)
+        val uiTag = domainSession.tag?.toUiTag(editable = false) ?: untagged
 
         val avgHr = domainSession.averageHeartRate ?: if (domainSession.heartRateHistory.isNotEmpty()) domainSession.heartRateHistory.average().toInt() else 0
         val maxHr = domainSession.maxHeartRate ?: (domainSession.heartRateHistory.maxOrNull() ?: 0)
@@ -65,13 +71,11 @@ class WorkoutDetailsViewModel(
         initialValue = null
     )
 
-    fun updateTag(newTag: WorkoutTagUi) {
+    fun saveWorkout(workout: WorkoutSessionUi) {
         viewModelScope.launch {
-            val domainSession = repository.getWorkoutById(workoutId).firstOrNull()
-            if (domainSession != null) {
-                val updatedSession = domainSession.copy(tag = newTag.toDomain())
-                repository.updateWorkout(updatedSession)
-            }
+            val session = repository.getWorkoutById(workoutId).firstOrNull() ?: return@launch
+            val tag = workout.tag.takeUnless { it.id == untagged.id }?.toDomain()
+            repository.updateWorkout(session.copy(title = workout.title, tag = tag))
         }
     }
 }

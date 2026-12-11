@@ -161,14 +161,14 @@ fun MainScreen() {
                         parameters = { org.koin.core.parameter.parametersOf(route.workoutId) }
                     )
                     val workout by viewModel.workout.collectAsState()
+                    val tags by viewModel.availableTags.collectAsState()
 
                     workout?.let { loadedWorkout ->
                         WorkoutDetailsScreen(
                             workout = loadedWorkout,
                             onBackClick = { topLevelBackStack.removeLast() },
-                            onWorkoutUpdated = { updatedWorkout ->
-                                viewModel.updateTag(updatedWorkout.tag)
-                            }
+                            onWorkoutUpdated = viewModel::saveWorkout,
+                            availableTags = tags
                         )
                     }
                 }

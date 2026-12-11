@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,7 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,22 +51,16 @@ import com.example.cardioproject.core.ui.theme.KeepSafeProjectTheme
 import com.example.cardioproject.core.ui.theme.spacing
 import com.example.cardioproject.workout.presentation.model.WorkoutSessionUi
 import com.example.cardioproject.core.common.presentation.model.WorkoutTagUi
+import com.example.cardioproject.workout.ui.components.WorkoutEditDialog
 
 
 private const val MaxComparisonWorkouts = 5
-
-// Глобальные моковые теги для доступа из разных экранов
-val defaultTags = mutableStateListOf(
-    WorkoutTagUi("t1", "Общая", "#009951", false),
-    WorkoutTagUi("t2", "Силовая", "#C00F0C", false),
-    WorkoutTagUi("t3", "Легкая", "#E6A000", false)
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutHistoryScreen(
     workouts: List<WorkoutSessionUi>,
-    availableTags: List<WorkoutTagUi> = defaultTags,
+    availableTags: List<WorkoutTagUi> = emptyList(),
     onBackClick: () -> Unit = {},
     onWorkoutClick: (String) -> Unit = {},
     onEditWorkout: (WorkoutSessionUi) -> Unit = {},
@@ -104,14 +98,13 @@ fun WorkoutHistoryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(
-                    vertical = MaterialTheme.spacing.small,
-                    horizontal = MaterialTheme.spacing.medium
-                ),
+                .padding(vertical = MaterialTheme.spacing.small),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MaterialTheme.spacing.medium),
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.mediumSmall),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -186,6 +179,7 @@ fun WorkoutHistoryScreen(
             if (selectedIds.size > MaxComparisonWorkouts) {
                 Text(
                     text = "Для сравнения выберите не больше $MaxComparisonWorkouts тренировок",
+                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -200,11 +194,8 @@ fun WorkoutHistoryScreen(
                     )
                 }
             } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.mediumSmall),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(filteredWorkouts) { session ->
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    itemsIndexed(filteredWorkouts) { index, session ->
                         val isSelected = selectedIds.contains(session.id)
                         WorkoutCompactItem(
                             session = session.copy(isSelected = isSelected),
@@ -222,6 +213,9 @@ fun WorkoutHistoryScreen(
                                 }
                             }
                         )
+                        if (index < filteredWorkouts.lastIndex) {
+                            HorizontalDivider()
+                        }
                     }
                 }
             }
@@ -350,70 +344,6 @@ fun WorkoutHistoryScreen(
             }
         )
     }
-}
-
-@Composable
-fun WorkoutEditDialog(
-    initialSession: WorkoutSessionUi,
-    availableTags: List<WorkoutTagUi>,
-    onDismiss: () -> Unit,
-    onSave: (WorkoutSessionUi) -> Unit
-) {
-    var title by remember { mutableStateOf(initialSession.title) }
-    var date by remember { mutableStateOf(initialSession.date) }
-    var time by remember { mutableStateOf(initialSession.time) }
-    var duration by remember { mutableStateOf(initialSession.duration) }
-    var tag by remember { mutableStateOf(initialSession.tag) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Редактировать тренировку") },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.mediumSmall)
-            ) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Название") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedDropdownMenu(
-                    label = "Тег",
-                    items = availableTags,
-                    selectedItem = tag,
-                    itemLabel = { it.name },
-                    onItemSelected = { tag = it },
-                    placeholder = "Без тега"
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val newSession = WorkoutSessionUi(
-                        id = initialSession.id,
-                        title = title.ifBlank { "Без названия" },
-                        date = date,
-                        time = time,
-                        duration = duration,
-                        tag = tag,
-                        isSelected = initialSession.isSelected
-                    )
-                    onSave(newSession)
-                }
-            ) {
-                Text("Сохранить", color = MaterialTheme.colorScheme.primary)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Отмена", color = MaterialTheme.colorScheme.secondary)
-            }
-        }
-    )
 }
 
 

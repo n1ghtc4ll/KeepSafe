@@ -3,39 +3,26 @@ package com.example.cardioproject.workout.presentation.screen
 import android.R
 import com.example.cardioproject.workout.ui.components.HeartRateChartWithZones
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,9 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -55,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.example.cardioproject.workout.presentation.model.WorkoutSessionUi
 import androidx.core.graphics.toColorInt
 import com.example.cardioproject.core.common.presentation.model.WorkoutTagUi
-import java.util.UUID
+import com.example.cardioproject.workout.ui.components.WorkoutEditDialog
 
 private val BackgroundColor = Color(0xFFF4F4F6)
 private val CardBackground = Color(0xFFFFFFFF)
@@ -63,25 +47,15 @@ private val AccentPurple = Color(0xFF6750A4)
 private val TextDark = Color(0xFF1D1B20)
 private val TextGray = Color(0xFF79747E)
 
-// Цвета для создания новых тегов
-private val TagColors = listOf(
-    Color(0xFF009951), Color(0xFFC00F0C), Color(0xFFE6A000),
-    Color(0xFF1976D2), Color(0xFF9C27B0), Color(0xFF607D8B)
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutDetailsScreen(
     workout: WorkoutSessionUi,
     onBackClick: () -> Unit = {},
-    onWorkoutUpdated: (WorkoutSessionUi) -> Unit = {}
+    onWorkoutUpdated: (WorkoutSessionUi) -> Unit = {},
+    availableTags: List<WorkoutTagUi> = emptyList()
 ) {
-    // Инициализируем состояния значениями из переданной тренировки
-    var workoutTitle by remember(workout.id) { mutableStateOf(workout.title) }
-    var isEditingTitle by remember { mutableStateOf(false) }
-
-    var currentTag by remember(workout.id) { mutableStateOf(workout.tag) }
-    var showTagManager by remember { mutableStateOf(false) }
+    var showEditDialog by remember(workout.id) { mutableStateOf(false) }
+    val currentTag = workout.tag
 
     Column(
         modifier = Modifier
@@ -104,53 +78,24 @@ fun WorkoutDetailsScreen(
             Spacer(modifier = Modifier.width(8.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                if (isEditingTitle) {
-                    OutlinedTextField(
-                        value = workoutTitle,
-                        onValueChange = { workoutTitle = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        trailingIcon = {
-                            IconButton(onClick = {
-                                isEditingTitle = false
-                                // Сохраняем новое название в глобальный список
-                                onWorkoutUpdated(workout.copy(title = workoutTitle))
-                            }) {
-                                Icon(
-                                    Icons.Filled.Check,
-                                    contentDescription = "Сохранить",
-                                    tint = AccentPurple
-                                )
-                            }
-                        }
-                    )
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = workoutTitle,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-                        IconButton(
-                            onClick = { isEditingTitle = true },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Filled.Edit,
-                                contentDescription = "Редактировать",
-                                modifier = Modifier.size(16.dp),
-                                tint = TextGray
-                            )
-                        }
-                    }
-                }
-
-                // Отображаем реальные данные из тренировки
+                Text(
+                    text = workout.title,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark
+                )
                 Text(
                     text = "${workout.date}, ${workout.time} • ${workout.duration}",
                     fontSize = 14.sp,
                     color = TextGray
+                )
+            }
+
+            IconButton(onClick = { showEditDialog = true }) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = "Редактировать тренировку",
+                    tint = TextGray
                 )
             }
 
@@ -178,14 +123,6 @@ fun WorkoutDetailsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(text = currentTag.name, color = Color.White, fontSize = 14.sp)
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            OutlinedButton(
-                onClick = { showTagManager = true },
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                modifier = Modifier.height(32.dp)
-            ) {
-                Text("Изменить", fontSize = 12.sp)
             }
         }
 
@@ -250,143 +187,17 @@ fun WorkoutDetailsScreen(
         }
     }
 
-    if (showTagManager) {
-        TagManagementDialog(
-            currentTag = currentTag,
-            onTagSelected = { newTag ->
-                currentTag = newTag
-                showTagManager = false
-                // Сохраняем обновленный тег
-                onWorkoutUpdated(workout.copy(tag = newTag))
-            },
-            onDismiss = { showTagManager = false }
+    if (showEditDialog) {
+        WorkoutEditDialog(
+            initialSession = workout,
+            availableTags = availableTags,
+            onDismiss = { showEditDialog = false },
+            onSave = { updatedWorkout ->
+                onWorkoutUpdated(updatedWorkout)
+                showEditDialog = false
+            }
         )
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TagManagementDialog(
-    currentTag: WorkoutTagUi,
-    onTagSelected: (WorkoutTagUi) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var tags by remember { mutableStateOf(defaultTags.toList()) }
-    var isAddingNew by remember { mutableStateOf(false) }
-    var newTagName by remember { mutableStateOf("") }
-    var newTagColor by remember { mutableStateOf(TagColors[0]) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Управление тегами") },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (!isAddingNew) {
-                    tags.forEach { tag ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(
-                                    selected = tag.id == currentTag.id,
-                                    onClick = { onTagSelected(tag) }
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .background(
-                                            try { Color(tag.color.toColorInt()) } catch(_: Exception) { MaterialTheme.colorScheme.primary },
-                                            RoundedCornerShape(8.dp)
-                                        )
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                ) {
-                                    Text(tag.name, color = Color.White, fontSize = 12.sp)
-                                }
-                            }
-                            IconButton(
-                                onClick = { tags = tags.filter { it.id != tag.id } },
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(Icons.Filled.Delete, "Удалить", tint = Color.Red)
-                            }
-                        }
-                    }
-
-                    TextButton(onClick = { isAddingNew = true }) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Создать новый тег")
-                    }
-                } else {
-                    OutlinedTextField(
-                        value = newTagName,
-                        onValueChange = { newTagName = it },
-                        label = { Text("Название тега") },
-                        singleLine = true
-                    )
-
-                    Text("Цвет:", fontSize = 14.sp)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        TagColors.forEach { color ->
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .background(color, RoundedCornerShape(16.dp))
-                                    .padding(2.dp)
-                                    .background(
-                                        if (color == newTagColor) Color.White.copy(alpha = 0.5f) else Color.Transparent,
-                                        RoundedCornerShape(16.dp)
-                                    )
-                                    .clickable { newTagColor = color }
-                            )
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.End,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        TextButton(onClick = { isAddingNew = false }) {
-                            Text("Отмена")
-                        }
-                        Button(
-                            onClick = {
-                                if (newTagName.isNotBlank()) {
-                                    val colorHex = String.format("#%08X", (0xFFFFFFFF and newTagColor.value.toLong()))
-                                    val newTag = WorkoutTagUi(
-                                        UUID.randomUUID().toString(),
-                                        newTagName,
-                                        colorHex,
-                                        true
-                                    )
-                                    tags = tags + newTag
-                                    defaultTags.add(newTag)
-                                    isAddingNew = false
-                                    newTagName = ""
-                                }
-                            }
-                        ) {
-                            Text("Сохранить")
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (!isAddingNew) {
-                TextButton(onClick = onDismiss) {
-                    Text("Закрыть")
-                }
-            }
-        }
-    )
 }
 
 @Composable

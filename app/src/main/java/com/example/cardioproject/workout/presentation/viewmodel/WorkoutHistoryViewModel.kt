@@ -10,6 +10,8 @@ import com.example.cardioproject.workout.domain.model.WorkoutSession
 import com.example.cardioproject.workout.domain.repository.WorkoutSessionRepository
 import com.example.cardioproject.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -19,7 +21,7 @@ import java.util.Locale
 
 class WorkoutHistoryViewModel(
     private val repository: WorkoutSessionRepository,
-    settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     private val dateFormat = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
@@ -30,67 +32,42 @@ class WorkoutHistoryViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val workouts = repository.getWorkoutHistory()
-        .map { domainList ->
-            domainList.map { domainSession ->
-                val dateObj = Date(domainSession.dateTimestamp)
-
-                val h = domainSession.durationSec / 3600
-                val m = (domainSession.durationSec % 3600) / 60
-                val s = domainSession.durationSec % 60
-                val durationString = String.format(Locale.getDefault(), "%02d:%02d:%02d", h, m, s)
-
-                val uiTag = domainSession.tag?.toUiTag(false)
-                    ?: WorkoutTagUi("0", "Без тега", "#808080", false)
-
-                WorkoutSessionUi(
-                    id = domainSession.id,
-                    title = domainSession.title,
-                    date = dateFormat.format(dateObj),
-                    time = timeFormat.format(dateObj),
-                    duration = durationString,
-                    tag = uiTag,
-                    isSelected = false
-                )
-            }
-        }
+        .map { sessions -> sessions.map { it.toUi() } }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
 
+    fun observeComparison(ids: List<String>) = combine(
+        combine(ids.map { repository.getWorkoutById(it) }) { sessions ->
+            sessions.filterNotNull().map { session -> session.toUi() }
+        },
+        settingsRepository.observeSettings()
+    ) { sessions, settings ->
+        sessions.map { it.copy(zones = settings.heartRateZones) }
+    }
+
+    private fun WorkoutSession.toUi(): WorkoutSessionUi {
+        val date = Date(dateTimestamp)
+        val hours = durationSec / 3600
+        val minutes = durationSec % 3600 / 60
+        val seconds = durationSec % 60
+        return WorkoutSessionUi(
+            id = id,
+            title = title,
+            date = dateFormat.format(date),
+            time = timeFormat.format(date),
+            duration = String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds),
+            tag = tag?.toUiTag(false) ?: WorkoutTagUi("0", "Без тега", "#808080", false),
+            heartRateHistory = heartRateHistory
+        )
+    }
+
     fun saveWorkout(sessionUi: WorkoutSessionUi) {
         viewModelScope.launch {
-            val dateObj = dateFormat.parse(sessionUi.date)
-            val timeParts = sessionUi.time.split(":")
-            val h = timeParts.getOrNull(0)?.toIntOrNull() ?: 0
-            val m = timeParts.getOrNull(1)?.toIntOrNull() ?: 0
-            
-            val timestamp = if (dateObj != null) {
-                dateObj.time + (h * 3600 + m * 60) * 1000L
-            } else {
-                System.currentTimeMillis()
-            }
-            
-            val durationParts = sessionUi.duration.split(":")
-            val durH = durationParts.getOrNull(0)?.toIntOrNull() ?: 0
-            val durM = durationParts.getOrNull(1)?.toIntOrNull() ?: 0
-            val durS = durationParts.getOrNull(2)?.toIntOrNull() ?: 0
-            val durationSec = durH * 3600 + durM * 60 + durS
-            
-            val session = WorkoutSession(
-                id = sessionUi.id,
-                dateTimestamp = timestamp,
-                durationSec = durationSec,
-                title = sessionUi.title,
-                tag = sessionUi.tag.toDomain(),
-                averageHeartRate = 0,
-                maxHeartRate = null,
-                minHeartRate = null,
-                heartRateHistory = emptyList()
-            )
-            
-            repository.updateWorkout(session)
+            val session = repository.getWorkoutById(sessionUi.id).firstOrNull() ?: return@launch
+            repository.updateWorkout(session.copy(title = sessionUi.title, tag = sessionUi.tag.toDomain()))
         }
     }
 

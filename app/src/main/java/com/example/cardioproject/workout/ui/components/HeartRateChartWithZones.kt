@@ -23,10 +23,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -34,11 +34,21 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.cardioproject.core.ui.theme.HeartRateCurveRed
 import com.example.cardioproject.core.ui.theme.Zone1Blue
 import com.example.cardioproject.core.ui.theme.Zone2Green
 import com.example.cardioproject.core.ui.theme.Zone3Yellow
 import com.example.cardioproject.core.ui.theme.Zone4Red
 import com.example.cardioproject.settings.domain.model.HeartRateZone
+
+data class HeartRateChartSeries(
+    val readings: List<Int>,
+    val color: Color,
+    val dashed: Boolean = false
+) {
+    fun linePathEffect(dashLength: Float, gapLength: Float): PathEffect? =
+        if (dashed) PathEffect.dashPathEffect(floatArrayOf(dashLength, gapLength)) else null
+}
 
 @Composable
 fun HeartRateChartWithZones(
@@ -46,13 +56,38 @@ fun HeartRateChartWithZones(
     zones: List<HeartRateZone>,
     modifier: Modifier = Modifier
 ) {
-    val minBpm = zones.minOfOrNull { it.lowerBpm }?.toFloat() ?: 40f
-    val maxBpm = zones.maxOfOrNull { it.upperBpm }?.toFloat() ?: 200f
+    HeartRateChartWithZones(
+        series = listOf(HeartRateChartSeries(heartRateHistory, HeartRateCurveRed)),
+        zones = zones,
+        modifier = modifier,
+        compareBySample = false
+    )
+}
+
+@Composable
+fun HeartRateChartWithZones(
+    series: List<HeartRateChartSeries>,
+    zones: List<HeartRateZone>,
+    modifier: Modifier = Modifier,
+    compareBySample: Boolean = true
+) {
+    val zoneMin = zones.minOfOrNull { it.lowerBpm } ?: 40
+    val zoneMax = zones.maxOfOrNull { it.upperBpm } ?: 200
+    val minBpm = remember(series, zoneMin) {
+        val sampleMin = series.mapNotNull { it.readings.minOrNull() }.minOrNull()
+        minOf(zoneMin.toFloat(), sampleMin?.let { it - 5f } ?: zoneMin.toFloat())
+    }
+    val maxBpm = remember(series, zoneMax) {
+        val sampleMax = series.mapNotNull { it.readings.maxOrNull() }.maxOrNull()
+        maxOf(zoneMax.toFloat(), sampleMax?.let { it + 5f } ?: zoneMax.toFloat())
+    }
+    val sampleCount = series.maxOfOrNull { it.readings.size } ?: 0
+    val lastTick = if (compareBySample) sampleCount - 1 else sampleCount
+    val xAxisSpan = lastTick.coerceAtLeast(1)
     val totalRange = (maxBpm - minBpm).coerceAtLeast(1f)
 
     var scaleX by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
-    var canvasWidth by remember { mutableFloatStateOf(1f) }
 
     val textMeasurer = rememberTextMeasurer()
     val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -87,10 +122,10 @@ fun HeartRateChartWithZones(
                         .height(180.dp)
                         .clipToBounds()
                 }
-                .onSizeChanged { canvasWidth = (it.width.toFloat() - 36.dp.value * 2f).coerceAtLeast(1f) }
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         val newScale = (scaleX * zoom).coerceIn(1f, 10f)
+                        val canvasWidth = (size.width - 32.dp.toPx()).coerceAtLeast(1f)
                         val contentWidth = canvasWidth * newScale
                         val maxScroll = (contentWidth - canvasWidth).coerceAtLeast(0f)
 
@@ -110,9 +145,9 @@ fun HeartRateChartWithZones(
                     val graphHeight = size.height - xAxisMarginBottom - topMargin
                     val heightPerBpm = graphHeight / totalRange
 
-                    val totalSeconds = heartRateHistory.size
-                    val visibleSpanSec = (totalSeconds / scaleX).coerceAtLeast(1f)
-                    val rawStep = visibleSpanSec / 5f
+                    if (graphWidth <= 0f || graphHeight <= 0f) return@Canvas
+                    val visibleSpan = (xAxisSpan / scaleX).coerceAtLeast(1f)
+                    val rawStep = visibleSpan / 5f
                     val stepSec = niceSteps.firstOrNull { it >= rawStep } ?: 3600
 
                     clipRect(
@@ -152,11 +187,11 @@ fun HeartRateChartWithZones(
                             }
                         }
 
-                        if (totalSeconds > 0) {
+                        if (sampleCount > 0) {
                             val totalWidth = graphWidth * scaleX
                             var t = 0
-                            while (t <= totalSeconds) {
-                                val progress = t.toFloat() / totalSeconds.coerceAtLeast(1)
+                            while (t <= lastTick) {
+                                val progress = t.toFloat() / xAxisSpan
                                 val x = yAxisMarginLeft + offsetX + progress * totalWidth
                                 if (x in (yAxisMarginLeft - 1f)..(size.width + 1f)) {
                                     drawLine(
@@ -170,21 +205,25 @@ fun HeartRateChartWithZones(
                             }
                         }
 
-                        if (heartRateHistory.size >= 2) {
-                            val totalWidth = graphWidth * scaleX
-                            val widthStep = totalWidth / (heartRateHistory.size - 1).coerceAtLeast(1)
-                            val path = Path().apply {
-                                heartRateHistory.forEachIndexed { index, bpm ->
-                                    val x = yAxisMarginLeft + offsetX + index * widthStep
-                                    val y = topMargin + graphHeight - ((bpm.toFloat() - minBpm) * heightPerBpm)
-                                    if (index == 0) moveTo(x, y) else lineTo(x, y)
+                        series.forEach { curve ->
+                            val span = if (compareBySample) xAxisSpan else (curve.readings.size - 1).coerceAtLeast(1)
+                            val widthStep = graphWidth * scaleX / span
+                            val path = Path()
+                            curve.readings.forEachIndexed { index, bpm ->
+                                val x = yAxisMarginLeft + offsetX + index * widthStep
+                                val y = topMargin + graphHeight - ((bpm.toFloat() - minBpm) * heightPerBpm)
+                                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                if (curve.readings.size == 1) {
+                                    drawCircle(curve.color, radius = 3.dp.toPx(), center = Offset(x, y))
                                 }
                             }
-
                             drawPath(
                                 path = path,
-                                color = Color(0xFF7C6BFF),
-                                style = Stroke(width = 2.5.dp.toPx())
+                                color = curve.color,
+                                style = Stroke(
+                                    width = 2.5.dp.toPx(),
+                                    pathEffect = curve.linePathEffect(8.dp.toPx(), 4.dp.toPx())
+                                )
                             )
                         }
                     }
@@ -232,11 +271,11 @@ fun HeartRateChartWithZones(
                         }
                     }
 
-                    if (totalSeconds > 0) {
+                    if (sampleCount > 0) {
                         val totalWidth = graphWidth * scaleX
                         var t = 0
-                        while (t <= totalSeconds) {
-                            val progress = t.toFloat() / totalSeconds.coerceAtLeast(1)
+                        while (t <= lastTick) {
+                            val progress = t.toFloat() / xAxisSpan
                             val x = yAxisMarginLeft + offsetX + progress * totalWidth
 
                             if (x in yAxisMarginLeft..(size.width + 1f)) {
@@ -247,10 +286,10 @@ fun HeartRateChartWithZones(
                                     strokeWidth = 1.5.dp.toPx()
                                 )
 
-                                val labelText = if (stepSec >= 60) {
-                                    "${t / 60}м${if (t % 60 != 0) "${t % 60}с" else ""}"
-                                } else {
-                                    "${t}с"
+                                val labelText = when {
+                                    compareBySample -> "${t + 1}"
+                                    stepSec >= 60 -> "${t / 60}м${if (t % 60 != 0) "${t % 60}с" else ""}"
+                                    else -> "${t}с"
                                 }
 
                                 val textResult = textMeasurer.measure(
@@ -259,7 +298,7 @@ fun HeartRateChartWithZones(
                                 )
 
                                 val labelX = (x - textResult.size.width / 2f)
-                                    .coerceIn(yAxisMarginLeft, size.width - textResult.size.width)
+                                    .coerceIn(yAxisMarginLeft, (size.width - textResult.size.width).coerceAtLeast(yAxisMarginLeft))
 
                                 drawText(
                                     textLayoutResult = textResult,
@@ -285,7 +324,7 @@ fun HeartRateChartWithZones(
                             cornerRadius = CornerRadius(trackHeight / 2f)
                         )
 
-                        val thumbWidth = (trackWidth / scaleX).coerceAtLeast(16.dp.toPx())
+                        val thumbWidth = (trackWidth / scaleX).coerceIn(16.dp.toPx().coerceAtMost(trackWidth), trackWidth)
                         val maxScroll = trackWidth * scaleX - trackWidth
                         val scrollRatio = if (maxScroll > 0) (-offsetX / maxScroll) else 0f
                         val thumbLeft = yAxisMarginLeft + (scrollRatio * (trackWidth - thumbWidth)).coerceIn(0f, trackWidth - thumbWidth)

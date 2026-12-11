@@ -25,11 +25,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -41,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +52,8 @@ import com.example.cardioproject.core.ui.theme.spacing
 import com.example.cardioproject.workout.presentation.model.WorkoutSessionUi
 import com.example.cardioproject.core.common.presentation.model.WorkoutTagUi
 
+
+private const val MaxComparisonWorkouts = 5
 
 // Глобальные моковые теги для доступа из разных экранов
 val defaultTags = mutableStateListOf(
@@ -71,13 +71,14 @@ fun WorkoutHistoryScreen(
     onWorkoutClick: (String) -> Unit = {},
     onEditWorkout: (WorkoutSessionUi) -> Unit = {},
     onDeleteWorkout: (WorkoutSessionUi) -> Unit = {},
-    onDeleteWorkouts: (List<String>) -> Unit = {}
+    onDeleteWorkouts: (List<String>) -> Unit = {},
+    onCompareWorkouts: (List<String>) -> Unit = {}
 ) {
     var showFilterDialog by remember { mutableStateOf(false) }
     var showPeriodDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
 
-    var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    var selectedIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedTypeFilter by remember { mutableStateOf("Все") }
@@ -148,7 +149,8 @@ fun WorkoutHistoryScreen(
                     }
                 } else {
                     Button(
-                        onClick = { /* Сравнение */ },
+                        onClick = { onCompareWorkouts(selectedIds) },
+                        enabled = selectedIds.size in 2..MaxComparisonWorkouts,
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
@@ -179,6 +181,14 @@ fun WorkoutHistoryScreen(
                         Text(text = "Удалить (${selectedIds.size})", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
+            }
+
+            if (selectedIds.size > MaxComparisonWorkouts) {
+                Text(
+                    text = "Для сравнения выберите не больше $MaxComparisonWorkouts тренировок",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             if (filteredWorkouts.isEmpty()) {
@@ -228,8 +238,8 @@ fun WorkoutHistoryScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        onDeleteWorkouts(selectedIds.toList())
-                        selectedIds = emptySet()
+                        onDeleteWorkouts(selectedIds)
+                        selectedIds = emptyList()
                         showDeleteConfirmDialog = false
                     }
                 ) {

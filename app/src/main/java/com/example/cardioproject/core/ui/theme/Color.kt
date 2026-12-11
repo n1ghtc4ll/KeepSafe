@@ -18,6 +18,16 @@ val Zone2Green = Color(0xFF2F8900)
 val Zone3Yellow = Color(0xFF8A7600)
 val Zone4Red = Color(0xFFEA1D00)
 
+val HeartRateCurveRed = Color(0xFFB3261E)
+
+val WorkoutComparisonColors = listOf(
+    HeartRateCurveRed,
+    Color(0xFF005AC1),
+    Color(0xFF006B5F),
+    Color(0xFF6750A4),
+    Color(0xFF795900),
+)
+
 val TabataPhaseColorsPalette = listOf(
     0xFFF44336, 0xFFE91E63, 0xFF9C27B0, 0xFF673AB7,
     0xFF3F51B5, 0xFF2196F3, 0xFF03A9F4, 0xFF00BCD4,

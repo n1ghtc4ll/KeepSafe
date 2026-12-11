@@ -114,7 +114,7 @@ fun TabataArgs(
 ) {
     val isReadOnly = tabataSetup is TabataSetup.Preset
 
-    val warmUpValue = tabataSetup?.warmUpTimeSec ?: 5
+    val warmUpValue = tabataSetup?.warmUpTimeSec ?: 0
     val repsValue = tabataSetup?.totalReps ?: 1
     val workoutValue = tabataSetup?.workoutTimeSec ?: 0
     val relaxValue = tabataSetup?.relaxTimeSec ?: 0

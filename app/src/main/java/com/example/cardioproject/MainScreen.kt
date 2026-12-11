@@ -16,6 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,6 +31,7 @@ import com.example.cardioproject.anthrodiary.presentation.AnthroDiaryRoute
 import com.example.cardioproject.core.navigation.Route
 import com.example.cardioproject.core.navigation.TopLevelBackStack
 import com.example.cardioproject.workout.presentation.screen.HeartRateMainScreen
+import com.example.cardioproject.workout.presentation.screen.WorkoutComparisonScreen
 import com.example.cardioproject.workout.presentation.screen.WorkoutDetailsScreen
 import com.example.cardioproject.workout.presentation.screen.WorkoutHistoryScreen
 import com.example.cardioproject.settings.presentation.screen.SettingsRoute
@@ -66,6 +68,7 @@ data object DeviceSearch: Route
 data class ProfileBuilder(val profileId: String? = null): Route
 data class ActiveWorkout(val settings: WorkoutSettings): Route
 data class WorkoutDetails(val workoutId: String) : Route
+data class WorkoutComparison(val workoutIds: List<String>) : Route
 
 @RequiresPermission(allOf = [
     Manifest.permission.BLUETOOTH_SCAN,
@@ -119,14 +122,16 @@ fun MainScreen() {
 
                     val tags by viewModel.availableTags.collectAsState()
 
-                WorkoutHistoryScreen(
+                    WorkoutHistoryScreen(
                         workouts = workouts,
                         availableTags = tags,
                         onBackClick = { topLevelBackStack.removeLast() },
                         onWorkoutClick = { id ->
                             topLevelBackStack.add(WorkoutDetails(id))
                         },
-                        //onAddWorkout = { },
+                        onCompareWorkouts = { ids ->
+                            topLevelBackStack.add(WorkoutComparison(ids))
+                        },
                         onEditWorkout = { session ->
                             viewModel.saveWorkout(session)
                         },
@@ -136,6 +141,18 @@ fun MainScreen() {
                         onDeleteWorkouts = { ids ->
                             viewModel.deleteWorkoutsByIds(ids)
                         }
+                    )
+                }
+
+                entry<WorkoutComparison> { route ->
+                    val viewModel: WorkoutHistoryViewModel = koinViewModel()
+                    val comparison = remember(viewModel, route) {
+                        viewModel.observeComparison(route.workoutIds)
+                    }
+                    val workouts by comparison.collectAsState(initial = null)
+                    WorkoutComparisonScreen(
+                        workouts = workouts,
+                        onBackClick = { topLevelBackStack.removeLast() }
                     )
                 }
 

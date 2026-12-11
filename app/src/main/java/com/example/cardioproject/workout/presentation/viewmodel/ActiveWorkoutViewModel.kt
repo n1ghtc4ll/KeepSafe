@@ -101,9 +101,10 @@ class ActiveWorkoutViewModel(
     private suspend fun runTimer(settings: WorkoutSettings) {
         if (settings.isTabataEnabled && settings.tabataSetup != null) {
             startTimerUseCase(settings.tabataSetup, { _uiState.value.isPaused }).collect { timerState ->
-                val tabataRemainingSec = timerState.timeRemainingSec
-                if (tabataRemainingSec in 1..3)
-                    playPhaseChangeSound(tabataRemainingSec)
+                playPhaseChangeSound(
+                    remainingSeconds = timerState.timeRemainingSec,
+                    phaseEnded = _uiState.value.tabataTimerRemainingSec == 1
+                )
 
                 _uiState.update { it.copy(
                     currentPhase = timerState.currentPhase,
@@ -139,12 +140,12 @@ class ActiveWorkoutViewModel(
         }
     }
 
-    private fun playPhaseChangeSound(remainingSeconds: Int) {
+    private fun playPhaseChangeSound(remainingSeconds: Int, phaseEnded: Boolean) {
         if (!isPhaseSoundEnabled) return
 
-        when (remainingSeconds) {
-            3, 2 -> toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
-            1 -> toneGenerator?.startTone(ToneGenerator.TONE_PROP_PROMPT)
+        when {
+            phaseEnded -> toneGenerator?.startTone(ToneGenerator.TONE_PROP_PROMPT)
+            remainingSeconds in 1..3 -> toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
         }
     }
 

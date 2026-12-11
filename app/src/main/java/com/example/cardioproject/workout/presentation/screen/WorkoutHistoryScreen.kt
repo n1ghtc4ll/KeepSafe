@@ -21,13 +21,17 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -66,11 +70,15 @@ fun WorkoutHistoryScreen(
     onEditWorkout: (WorkoutSessionUi) -> Unit = {},
     onDeleteWorkout: (WorkoutSessionUi) -> Unit = {},
     onDeleteWorkouts: (List<String>) -> Unit = {},
-    onCompareWorkouts: (List<String>) -> Unit = {}
+    onCompareWorkouts: (List<String>) -> Unit = {},
+    onExportWorkouts: (List<String>) -> Unit = {},
+    onImportWorkouts: () -> Unit = {},
+    csvActionsEnabled: Boolean = true
 ) {
     var showFilterDialog by remember { mutableStateOf(false) }
     var showPeriodDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+    var showActionsMenu by remember { mutableStateOf(false) }
 
     var selectedIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
 
@@ -90,7 +98,43 @@ fun WorkoutHistoryScreen(
         topBar = {
             AppThemeTopBar(
                 title = "История тренировок",
-                onBackClick = onBackClick
+                onBackClick = onBackClick,
+                actions = {
+                    Box {
+                        IconButton(onClick = { showActionsMenu = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "Действия с тренировками")
+                        }
+                        DropdownMenu(
+                            expanded = showActionsMenu,
+                            onDismissRequest = { showActionsMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Выбрать всё") },
+                                enabled = filteredWorkouts.isNotEmpty(),
+                                onClick = {
+                                    selectedIds = filteredWorkouts.map { it.id }
+                                    showActionsMenu = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Импорт") },
+                                enabled = csvActionsEnabled,
+                                onClick = {
+                                    showActionsMenu = false
+                                    onImportWorkouts()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Экспорт") },
+                                enabled = csvActionsEnabled && selectedIds.isNotEmpty(),
+                                onClick = {
+                                    showActionsMenu = false
+                                    onExportWorkouts(selectedIds)
+                                }
+                            )
+                        }
+                    }
+                }
             )
         },
     ) { paddingValues ->

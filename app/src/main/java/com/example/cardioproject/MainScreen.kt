@@ -1,6 +1,8 @@
 package com.example.cardioproject
 
 import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresPermission
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -13,10 +15,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
@@ -78,8 +86,10 @@ data class WorkoutComparison(val workoutIds: List<String>) : Route
 fun MainScreen() {
     val topLevelBackStack by inject<TopLevelBackStack<Route>>(TopLevelBackStack::class.java)
     val currentRoute = topLevelBackStack.topLevelKey
+    val snackbarHost = remember { SnackbarHostState() }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
             NavigationBar {
                 val allTabs = listOf(Main, WorkoutHistory, Anthropometric)
@@ -119,8 +129,23 @@ fun MainScreen() {
                 entry<WorkoutHistory> {
                     val viewModel: WorkoutHistoryViewModel = koinViewModel()
                     val workouts by viewModel.workouts.collectAsState()
-
                     val tags by viewModel.availableTags.collectAsState()
+                    val csvBusy by viewModel.csvBusy.collectAsState()
+                    var exportIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
+
+                    val exportCsv = rememberLauncherForActivityResult(
+                        ActivityResultContracts.CreateDocument("text/csv")
+                    ) { uri ->
+                        if (uri != null) viewModel.exportWorkouts(uri.toString(), exportIds)
+                        exportIds = emptyList()
+                    }
+                    val importCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                        if (uri != null) viewModel.importWorkouts(uri.toString())
+                    }
+
+                    LaunchedEffect(viewModel) {
+                        viewModel.csvMessages.collect { snackbarHost.showSnackbar(it) }
+                    }
 
                     WorkoutHistoryScreen(
                         workouts = workouts,
@@ -140,7 +165,13 @@ fun MainScreen() {
                         },
                         onDeleteWorkouts = { ids ->
                             viewModel.deleteWorkoutsByIds(ids)
-                        }
+                        },
+                        onExportWorkouts = { ids ->
+                            exportIds = ids
+                            exportCsv.launch(if (ids.size == 1) "workout.csv" else "workouts.csv")
+                        },
+                        onImportWorkouts = { importCsv.launch(arrayOf("*/*")) },
+                        csvActionsEnabled = !csvBusy
                     )
                 }
 
@@ -162,13 +193,25 @@ fun MainScreen() {
                     )
                     val workout by viewModel.workout.collectAsState()
                     val tags by viewModel.availableTags.collectAsState()
+                    val csvBusy by viewModel.csvBusy.collectAsState()
+                    val exportCsv = rememberLauncherForActivityResult(
+                        ActivityResultContracts.CreateDocument("text/csv")
+                    ) { uri ->
+                        if (uri != null) viewModel.exportWorkout(uri.toString())
+                    }
+
+                    LaunchedEffect(viewModel) {
+                        viewModel.csvMessages.collect { snackbarHost.showSnackbar(it) }
+                    }
 
                     workout?.let { loadedWorkout ->
                         WorkoutDetailsScreen(
                             workout = loadedWorkout,
                             onBackClick = { topLevelBackStack.removeLast() },
                             onWorkoutUpdated = viewModel::saveWorkout,
-                            availableTags = tags
+                            availableTags = tags,
+                            onExportWorkout = { exportCsv.launch("workout.csv") },
+                            csvActionsEnabled = !csvBusy
                         )
                     }
                 }

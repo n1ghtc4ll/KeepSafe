@@ -14,6 +14,9 @@ interface WorkoutSessionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertWorkout(workout: WorkoutSessionDbEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertImportedWorkout(workout: WorkoutSessionDbEntity): Long
+
     @Update
     suspend fun updateWorkout(workout: WorkoutSessionDbEntity)
 

@@ -52,7 +52,9 @@ fun WorkoutDetailsScreen(
     workout: WorkoutSessionUi,
     onBackClick: () -> Unit = {},
     onWorkoutUpdated: (WorkoutSessionUi) -> Unit = {},
-    availableTags: List<WorkoutTagUi> = emptyList()
+    availableTags: List<WorkoutTagUi> = emptyList(),
+    onExportWorkout: () -> Unit = {},
+    csvActionsEnabled: Boolean = true
 ) {
     var showEditDialog by remember(workout.id) { mutableStateOf(false) }
     val currentTag = workout.tag
@@ -99,10 +101,10 @@ fun WorkoutDetailsScreen(
                 )
             }
 
-            IconButton(onClick = { /* TODO: Логика экспорта в Excel */ }) {
+            IconButton(onClick = onExportWorkout, enabled = csvActionsEnabled) {
                 Icon(
                     painter = painterResource(R.drawable.ic_menu_save),
-                    contentDescription = "Экспорт в Excel",
+                    contentDescription = "Экспорт тренировки в CSV",
                     tint = AccentPurple
                 )
             }

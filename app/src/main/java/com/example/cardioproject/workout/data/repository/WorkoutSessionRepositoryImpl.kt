@@ -1,7 +1,10 @@
 package com.example.cardioproject.workout.data.repository
 
+import androidx.room.withTransaction
 import com.example.cardioproject.core.common.data.dao.TagDao
+import com.example.cardioproject.core.common.data.db.AppDatabase
 import com.example.cardioproject.core.common.data.mapper.toDomain
+import com.example.cardioproject.core.common.data.mapper.toEntity
 import com.example.cardioproject.workout.data.dao.WorkoutSessionDao
 import com.example.cardioproject.workout.data.mapper.toDomain
 import com.example.cardioproject.workout.data.mapper.toEntity
@@ -12,7 +15,8 @@ import kotlinx.coroutines.flow.map
 
 class WorkoutSessionRepositoryImpl(
     private val workoutDao: WorkoutSessionDao,
-    private val tagDao: TagDao
+    private val tagDao: TagDao,
+    private val database: AppDatabase
 ): WorkoutSessionRepository {
     override suspend fun saveWorkoutResult(session: WorkoutSession) {
         workoutDao.insertWorkout(session.toEntity())
@@ -21,6 +25,19 @@ class WorkoutSessionRepositoryImpl(
     override suspend fun updateWorkout(session: WorkoutSession) {
         workoutDao.updateWorkout(session.toEntity())
     }
+
+    override suspend fun importWorkouts(workouts: List<WorkoutSession>): Int =
+        database.withTransaction {
+            var imported = 0
+            for (workout in workouts) {
+                if (workoutDao.insertImportedWorkout(workout.toEntity()) == -1L) continue
+                workout.tag?.let { tag ->
+                    if (tagDao.getTagById(tag.id) == null) tagDao.insertTag(tag.toEntity())
+                }
+                imported++
+            }
+            imported
+        }
 
     override fun getWorkoutHistory(): Flow<List<WorkoutSession>> {
         return workoutDao.getAllWorkouts().map { workoutEntityList ->

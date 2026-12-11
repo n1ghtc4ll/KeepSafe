@@ -2,6 +2,7 @@ package com.example.cardioproject.workout.presentation.screen
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -81,6 +82,7 @@ fun WorkoutScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showSaveDialog by remember { mutableStateOf(false) }
+    var isAlreadySaved by remember { mutableStateOf(false) }
 
     val dynamicPhaseColor = settings.tabataSetup.getColorForPhase(uiState.currentPhase)
     var previousPhase by remember { mutableStateOf<WorkoutPhase?>(null) }
@@ -177,6 +179,16 @@ fun WorkoutScreen(
         }
     }
 
+    // Обработка системного жеста "Назад" / системной кнопки
+    BackHandler(enabled = true) {
+        if (!showSaveDialog) {
+            showSaveDialog = true
+            if (!uiState.isPaused) {
+                viewModel.togglePause()
+            }
+        }
+    }
+
     LaunchedEffect(settings) {
         viewModel.startWorkout(settings)
     }
@@ -184,7 +196,9 @@ fun WorkoutScreen(
     LaunchedEffect(uiState.currentPhase) {
         if (uiState.currentPhase == WorkoutPhase.FINISHED) {
             WorkoutService.stop(context)
-            onFinish()
+            if (!isAlreadySaved && !showSaveDialog) {
+                showSaveDialog = true
+            }
         }
     }
 
@@ -216,12 +230,24 @@ fun WorkoutScreen(
             initialTag = settings.selectedTag?.toUiTag(),
             availableTags = uiState.availableTags,
             onConfirmSave = { newTitle, newTag ->
+                isAlreadySaved = true
                 showSaveDialog = false
+                WorkoutService.stop(context)
                 viewModel.stopWorkout(newTitle, newTag)
+                onFinish()
             },
             onDismiss = {
                 showSaveDialog = false
-                viewModel.togglePause()
+                if (uiState.currentPhase == WorkoutPhase.FINISHED) {
+                    isAlreadySaved = true
+                    WorkoutService.stop(context)
+                    viewModel.stopWorkout(settings.title, settings.selectedTag?.toUiTag())
+                    onFinish()
+                } else {
+                    if (uiState.isPaused) {
+                        viewModel.togglePause()
+                    }
+                }
             }
         )
     }

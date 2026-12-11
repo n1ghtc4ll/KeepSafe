@@ -144,7 +144,7 @@ class ActiveWorkoutViewModel(
 
         when (remainingSeconds) {
             3, 2 -> toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
-            1 -> toneGenerator?.startTone(ToneGenerator.TONE_CDMA_PIP, 500)
+            1 -> toneGenerator?.startTone(ToneGenerator.TONE_PROP_PROMPT)
         }
     }
 

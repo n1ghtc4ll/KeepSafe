@@ -105,14 +105,16 @@ class AnthroDiaryViewModel(
 
     private fun AnthroMeasurement.toUiRecord(): PreviousAnthroRecord = PreviousAnthroRecord(
         date = dateFormatter.format(Date(measuredAtEpochMillis)),
-        weight = weightKg.toDisplayString(),
-        chest = chestCm.toDisplayString(),
-        waist = waistCm.toDisplayString(),
-        hips = hipsCm.toDisplayString(),
-        biceps = bicepsCm.toDisplayString()
+        weight = weightKg.toDisplayString("кг"),
+        chest = chestCm.toDisplayString("см"),
+        waist = waistCm.toDisplayString("см"),
+        hips = hipsCm.toDisplayString("см"),
+        biceps = bicepsCm.toDisplayString("см")
     )
 }
 
-/** "72.0" -> "72", "72.5" -> "72.5" — чтобы не показывать лишний ".0" для целых значений. */
-private fun Float.toDisplayString(): String =
-    if (this == this.toInt().toFloat()) this.toInt().toString() else this.toString()
+private fun Float.toDisplayString(unit: String): String {
+    if (this == 0f) return "—"
+    val value = if (this == toInt().toFloat()) toInt().toString() else toString()
+    return "$value $unit"
+}

@@ -346,11 +346,11 @@ private fun PreviousRecordCard(
                 )
             }
             HorizontalDivider(color = DividerColor, thickness = 1.dp)
-            PreviousRecordRow(label = "Вес", value = "${record.weight} кг")
-            PreviousRecordRow(label = "Обхват груди", value = "${record.chest} см")
-            PreviousRecordRow(label = "Обхват талии", value = "${record.waist} см")
-            PreviousRecordRow(label = "Обхват бедер", value = "${record.hips} см")
-            PreviousRecordRow(label = "Обхват бицепса", value = "${record.biceps} см", isLast = true)
+            PreviousRecordRow(label = "Вес", value = record.weight)
+            PreviousRecordRow(label = "Обхват груди", value = record.chest)
+            PreviousRecordRow(label = "Обхват талии", value = record.waist)
+            PreviousRecordRow(label = "Обхват бедер", value = record.hips)
+            PreviousRecordRow(label = "Обхват бицепса", value = record.biceps, isLast = true)
         }
     }
 }

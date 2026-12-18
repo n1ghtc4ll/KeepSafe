@@ -158,8 +158,8 @@ class ActiveWorkoutViewModel(
         if (!isPhaseSoundEnabled) return
 
         when {
-            phaseEnded -> toneGenerator?.startTone(ToneGenerator.TONE_PROP_PROMPT)
-            remainingSeconds in 1..3 -> toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
+            phaseEnded -> toneGenerator?.startTone(ToneGenerator.TONE_DTMF_D, 500)
+            remainingSeconds in 1..3 -> toneGenerator?.startTone(ToneGenerator.TONE_DTMF_D, 100)
         }
     }
 

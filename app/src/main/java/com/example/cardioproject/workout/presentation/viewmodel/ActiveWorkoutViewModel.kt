@@ -194,6 +194,11 @@ class ActiveWorkoutViewModel(
         saveSessionToDatabase(settings.copy(title = title, selectedTag = tag?.toDomain()))
     }
 
+    fun discardWorkout() {
+        currentSettings = null
+        finishWorkout()
+    }
+
     private fun finishWorkout() {
         workoutJob?.cancel()
         _uiState.update { it.copy(currentPhase = WorkoutPhase.FINISHED) }

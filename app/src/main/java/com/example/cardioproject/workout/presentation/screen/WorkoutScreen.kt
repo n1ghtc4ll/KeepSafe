@@ -82,7 +82,7 @@ fun WorkoutScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showSaveDialog by remember { mutableStateOf(false) }
-    var isAlreadySaved by remember { mutableStateOf(false) }
+    var isLeavingWorkout by remember { mutableStateOf(false) }
 
     val dynamicPhaseColor = settings.tabataSetup.getColorForPhase(uiState.currentPhase)
     var previousPhase by remember { mutableStateOf<WorkoutPhase?>(null) }
@@ -196,7 +196,7 @@ fun WorkoutScreen(
     LaunchedEffect(uiState.currentPhase) {
         if (uiState.currentPhase == WorkoutPhase.FINISHED) {
             WorkoutService.stop(context)
-            if (!isAlreadySaved && !showSaveDialog) {
+            if (!isLeavingWorkout && !showSaveDialog) {
                 showSaveDialog = true
             }
         }
@@ -230,16 +230,23 @@ fun WorkoutScreen(
             initialTag = settings.selectedTag?.toUiTag(),
             availableTags = uiState.availableTags,
             onConfirmSave = { newTitle, newTag ->
-                isAlreadySaved = true
+                isLeavingWorkout = true
                 showSaveDialog = false
                 WorkoutService.stop(context)
                 viewModel.stopWorkout(newTitle, newTag)
                 onFinish()
             },
+            onDiscard = {
+                isLeavingWorkout = true
+                showSaveDialog = false
+                WorkoutService.stop(context)
+                viewModel.discardWorkout()
+                onFinish()
+            },
             onDismiss = {
                 showSaveDialog = false
                 if (uiState.currentPhase == WorkoutPhase.FINISHED) {
-                    isAlreadySaved = true
+                    isLeavingWorkout = true
                     WorkoutService.stop(context)
                     viewModel.stopWorkout(settings.title, settings.selectedTag?.toUiTag())
                     onFinish()

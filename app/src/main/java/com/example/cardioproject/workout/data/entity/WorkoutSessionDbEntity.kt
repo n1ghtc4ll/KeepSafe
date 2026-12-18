@@ -1,6 +1,8 @@
 package com.example.cardioproject.workout.data.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
+import com.example.cardioproject.workout.domain.model.TabataPhaseStart
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverters
 
@@ -15,5 +17,6 @@ data class WorkoutSessionDbEntity(
     val averageHeartRate: Int?,
     val maxHeartRate: Int?,
     val minHeartRate: Int?,
-    val heartRateHistory: List<Int>
+    val heartRateHistory: List<Int>,
+    @ColumnInfo(defaultValue = "'[]'") val tabataPhaseStarts: List<TabataPhaseStart> = emptyList()
 )

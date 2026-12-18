@@ -19,6 +19,7 @@ val mainModule = module {
             AppDatabase::class.java,
             "cardio_db"
         )
+            .addMigrations(AppDatabase.MIGRATION_5_6)
             .fallbackToDestructiveMigration(true)
             .build()
     }

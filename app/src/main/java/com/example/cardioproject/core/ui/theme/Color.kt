@@ -1,6 +1,7 @@
 package com.example.cardioproject.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import com.example.cardioproject.core.common.domain.model.TabataProfile
 
 val PurplePrimary = Color(0xFF6750A4)
 val WhiteBg = Color(0xFFFFFFFF)
@@ -18,6 +19,13 @@ val Zone2Green = Color(0xFF2F8900)
 val Zone3Yellow = Color(0xFF8A7600)
 val Zone4Red = Color(0xFFEA1D00)
 
+val HeartRateZoneContainers = mapOf(
+    Zone1Blue to Color(0xFFB4DCFF),
+    Zone2Green to Color(0xFFB5E9A1),
+    Zone3Yellow to Color(0xFFFFE58B),
+    Zone4Red to Color(0xFFFFB4AB),
+)
+
 val HeartRateCurveRed = Color(0xFFB3261E)
 
 val WorkoutComparisonColors = listOf(
@@ -29,9 +37,9 @@ val WorkoutComparisonColors = listOf(
 )
 
 val TabataPhaseColorsPalette = listOf(
-    0xFFF44336, 0xFFE91E63, 0xFF9C27B0, 0xFF673AB7,
-    0xFF3F51B5, 0xFF2196F3, 0xFF03A9F4, 0xFF00BCD4,
-    0xFF009688, 0xFF4CAF50, 0xFF8BC34A, 0xFFCDDC39,
-    0xFFFFEB3B, 0xFFFFC107, 0xFFFF9800, 0xFFFF5722,
-    0xFF795548, 0xFF9E9E9E, 0xFF607D8B
+    0xFFFFB4AB, 0xFFFFB1C8, 0xFFE8B5F7, TabataProfile.DEFAULT_BREAK_COLOR,
+    0xFFB9C3FF, TabataProfile.DEFAULT_RELAX_COLOR, 0xFF91D5FF, 0xFF80DEEA,
+    TabataProfile.DEFAULT_COOL_DOWN_COLOR, TabataProfile.DEFAULT_WORKOUT_COLOR, 0xFFC1E493, 0xFFDBE88C,
+    0xFFFFEE93, 0xFFFFD778, TabataProfile.DEFAULT_WARM_UP_COLOR, 0xFFFFAB91,
+    0xFFE7BDB2, 0xFFD1CDD4, 0xFFB3CBD6
 )

@@ -14,7 +14,8 @@ fun WorkoutSession.toEntity(): WorkoutSessionDbEntity {
         averageHeartRate = this.averageHeartRate,
         maxHeartRate = this.maxHeartRate,
         minHeartRate = this.minHeartRate,
-        heartRateHistory = this.heartRateHistory
+        heartRateHistory = this.heartRateHistory,
+        tabataPhaseStarts = this.tabataPhaseStarts
     )
 }
 
@@ -28,6 +29,7 @@ fun WorkoutSessionDbEntity.toDomain(domainTag: Tag?): WorkoutSession {
         averageHeartRate = this.averageHeartRate,
         maxHeartRate = this.maxHeartRate,
         minHeartRate = this.minHeartRate,
-        heartRateHistory = this.heartRateHistory
+        heartRateHistory = this.heartRateHistory,
+        tabataPhaseStarts = this.tabataPhaseStarts
     )
 }

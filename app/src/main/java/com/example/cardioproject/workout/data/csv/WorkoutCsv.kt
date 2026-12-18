@@ -2,15 +2,21 @@ package com.example.cardioproject.workout.data.csv
 
 import com.example.cardioproject.core.common.domain.model.Tag
 import com.example.cardioproject.workout.domain.model.WorkoutSession
+import com.example.cardioproject.workout.domain.model.TabataPhaseStart
+
+import com.example.cardioproject.workout.domain.model.WorkoutPhase
+import kotlinx.serialization.json.Json
 import java.io.PushbackReader
 import java.io.Reader
 import java.io.Writer
 
 internal object WorkoutCsv {
-    private val header = listOf(
+    private val legacyHeader = listOf(
         "workout_id", "date_timestamp_ms", "duration_seconds", "title",
         "tag_id", "tag_name", "tag_color", "average_bpm", "max_bpm", "min_bpm", "heart_rate_samples"
     )
+
+    private val header = legacyHeader + "tabata_phase_starts"
 
     fun write(writer: Writer, workouts: List<WorkoutSession>) {
         writer.write("\uFEFF")
@@ -28,7 +34,8 @@ internal object WorkoutCsv {
                     workout.averageHeartRate?.toString().orEmpty(),
                     workout.maxHeartRate?.toString().orEmpty(),
                     workout.minHeartRate?.toString().orEmpty(),
-                    workout.heartRateHistory.joinToString(" ")
+                    workout.heartRateHistory.joinToString(" "),
+                    Json.encodeToString(workout.tabataPhaseStarts)
                 )
             )
         }
@@ -38,13 +45,15 @@ internal object WorkoutCsv {
         val reader = PushbackReader(source)
         val first = reader.read()
         if (first != -1 && first != '\uFEFF'.code) reader.unread(first)
-        require(reader.readRow() == header) { "Неверный заголовок CSV" }
+        val columns = requireNotNull(reader.readRow()) { "Неверный заголовок CSV" }
+        require(columns == header || columns == legacyHeader) { "Неверный заголовок CSV" }
 
         return buildList {
             while (true) {
                 val row = reader.readRow() ?: break
                 if (row == listOf("")) continue
                 val workout = try {
+                    require(row.size == columns.size)
                     row.toWorkout()
                 } catch (_: IllegalArgumentException) {
                     throw IllegalArgumentException("Некорректные данные о тренировке №${size + 1}")
@@ -55,7 +64,6 @@ internal object WorkoutCsv {
     }
 
     private fun List<String>.toWorkout(): WorkoutSession {
-        require(size == header.size)
         val id = this[0].unescapeText()
         val duration = this[2].toInt()
         require(id.isNotBlank() && duration >= 0)
@@ -71,6 +79,14 @@ internal object WorkoutCsv {
             Tag(tagId, tagName, tagColor)
         }
 
+        val samples = this[10].takeIf { it.isNotEmpty() }
+            ?.split(' ')?.map { it.toInt().also { bpm -> require(bpm >= 0) } }.orEmpty()
+        val phases = getOrNull(11)?.let { Json.decodeFromString<List<TabataPhaseStart>>(it) }.orEmpty()
+        phases.forEachIndexed { index, start ->
+            require(start.phase != WorkoutPhase.FINISHED && start.sampleIndex in samples.indices)
+            require(if (index == 0) start.sampleIndex == 0 else start.sampleIndex > phases[index - 1].sampleIndex)
+        }
+
         return WorkoutSession(
             id = id,
             dateTimestamp = this[1].toLong(),
@@ -80,15 +96,14 @@ internal object WorkoutCsv {
             averageHeartRate = this[7].optionalBpm(),
             maxHeartRate = this[8].optionalBpm(),
             minHeartRate = this[9].optionalBpm(),
-            heartRateHistory = this[10].takeIf { it.isNotEmpty() }
-                ?.split(' ')?.map { it.toInt().also { bpm -> require(bpm >= 0) } }.orEmpty()
+            heartRateHistory = samples,
+            tabataPhaseStarts = phases
         )
     }
 
     private fun String.optionalBpm(): Int? =
         takeIf { it.isNotEmpty() }?.toInt()?.also { require(it >= 0) }
 
-    // Protect text cells from spreadsheet formula interpretation and preserve literal apostrophes.
     private fun String.escapeText(): String {
         val first = trimStart().firstOrNull()
         return if (startsWith('\'') || first == '=' || first == '+' || first == '-' ||

@@ -5,9 +5,13 @@ import com.example.cardioproject.workout.domain.model.WorkoutPhase
 import com.example.cardioproject.workout.domain.model.TabataSetup
 
 fun TabataSetup?.getColorForPhase(phase: WorkoutPhase): Color {
-    if (this == null) return Color(0xFFE0E0E0)
+    return Color(getColorHexForPhase(phase))
+}
 
-    val hexValue = when (this) {
+fun TabataSetup?.getColorHexForPhase(phase: WorkoutPhase): Long {
+    if (this == null) return 0xFFE0E0E0
+
+    return when (this) {
         is TabataSetup.Custom -> when (phase) {
             WorkoutPhase.WARMUP -> this.warmUpColorHex
             WorkoutPhase.WORKOUT -> this.workoutColorHex
@@ -25,8 +29,6 @@ fun TabataSetup?.getColorForPhase(phase: WorkoutPhase): Color {
             WorkoutPhase.FINISHED -> 0xFFFFFFFF
         }
     }
-
-    return Color(hexValue)
 }
 
 val TabataSetup.totalSets: Int

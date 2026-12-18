@@ -4,10 +4,9 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.cardioproject.workout.presentation.model.WorkoutSessionUi
-import com.example.cardioproject.core.common.presentation.model.WorkoutTagUi
-import com.example.cardioproject.core.common.presentation.model.toDomain
+import com.example.cardioproject.workout.presentation.model.WorkoutSessionUiMapper
+import com.example.cardioproject.workout.presentation.model.withEdits
 import com.example.cardioproject.core.common.presentation.model.toUiTag
-import com.example.cardioproject.workout.domain.model.WorkoutSession
 import com.example.cardioproject.workout.domain.repository.WorkoutSessionRepository
 import com.example.cardioproject.settings.domain.repository.SettingsRepository
 import com.example.cardioproject.workout.domain.repository.WorkoutCsvFile
@@ -24,9 +23,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class WorkoutHistoryViewModel(
     private val repository: WorkoutSessionRepository,
@@ -40,15 +36,14 @@ class WorkoutHistoryViewModel(
     private val csvResults = Channel<String>(Channel.BUFFERED)
     val csvMessages = csvResults.receiveAsFlow()
 
-    private val dateFormat = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
-    private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+    private val mapper = WorkoutSessionUiMapper()
 
     val availableTags = settingsRepository.getTags()
         .map { tags -> tags.map { it.toUiTag(editable = false) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val workouts = repository.getWorkoutHistory()
-        .map { sessions -> sessions.map { it.toUi() } }
+        .map { sessions -> sessions.map(mapper::summary) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -57,27 +52,11 @@ class WorkoutHistoryViewModel(
 
     fun observeComparison(ids: List<String>) = combine(
         combine(ids.map { repository.getWorkoutById(it) }) { sessions ->
-            sessions.filterNotNull().map { session -> session.toUi() }
+            sessions.filterNotNull()
         },
         settingsRepository.observeSettings()
     ) { sessions, settings ->
-        sessions.map { it.copy(zones = settings.heartRateZones) }
-    }
-
-    private fun WorkoutSession.toUi(): WorkoutSessionUi {
-        val date = Date(dateTimestamp)
-        val hours = durationSec / 3600
-        val minutes = durationSec % 3600 / 60
-        val seconds = durationSec % 60
-        return WorkoutSessionUi(
-            id = id,
-            title = title,
-            date = dateFormat.format(date),
-            time = timeFormat.format(date),
-            duration = String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds),
-            tag = tag?.toUiTag(false) ?: WorkoutTagUi("0", "Без тега", "#808080", false),
-            heartRateHistory = heartRateHistory
-        )
+        sessions.map { mapper.chart(it, settings.heartRateZones) }
     }
 
     fun exportWorkouts(documentId: String, ids: List<String>) {
@@ -123,25 +102,12 @@ class WorkoutHistoryViewModel(
     fun saveWorkout(sessionUi: WorkoutSessionUi) {
         viewModelScope.launch {
             val session = repository.getWorkoutById(sessionUi.id).firstOrNull() ?: return@launch
-            repository.updateWorkout(session.copy(title = sessionUi.title, tag = sessionUi.tag.toDomain()))
+            repository.updateWorkout(session.withEdits(sessionUi))
         }
     }
 
     fun deleteWorkout(sessionUi: WorkoutSessionUi) {
-        viewModelScope.launch {
-            val session = WorkoutSession(
-                id = sessionUi.id,
-                dateTimestamp = 0,
-                durationSec = 0,
-                title = sessionUi.title,
-                tag = sessionUi.tag.toDomain(),
-                averageHeartRate = 0,
-                maxHeartRate = null,
-                minHeartRate = null,
-                heartRateHistory = emptyList()
-            )
-            repository.deleteWorkout(session)
-        }
+        deleteWorkoutsByIds(listOf(sessionUi.id))
     }
 
     fun deleteWorkoutsByIds(ids: List<String>) {

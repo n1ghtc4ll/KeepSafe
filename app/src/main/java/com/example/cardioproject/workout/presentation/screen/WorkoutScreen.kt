@@ -5,8 +5,6 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -42,7 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.toArgb
@@ -58,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.cardioproject.core.common.domain.model.TabataProfile
 import com.example.cardioproject.core.common.presentation.model.toUiTag
 import com.example.cardioproject.core.ui.theme.KeepSafeProjectTheme
 import com.example.cardioproject.core.ui.theme.spacing
@@ -370,6 +370,7 @@ fun WorkoutScreenContent(
 
             HeartRateChartWithZones(
                 heartRateHistory = uiState.heartRateHistory,
+                phases = uiState.tabataPhaseStarts,
                 zones = uiState.hrZones,
                 modifier = Modifier.weight(1f)
             )
@@ -385,43 +386,36 @@ fun TabataTimer(
     phase: WorkoutPhase,
     setInfo: Pair<Int, Int>,
     repInfo: Pair<Int, Int>,
-    themeColor: Color = Color(0xFF6BBA62)
+    themeColor: Color = Color(TabataProfile.DEFAULT_WORKOUT_COLOR)
 ) {
-    val gradientBrush = Brush.verticalGradient(
-        colors = listOf(
-            Color.White,
-            themeColor
-        )
-    )
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(gradientBrush, RoundedCornerShape(16.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-            .padding(vertical = 16.dp, horizontal = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = themeColor,
+        contentColor = if (themeColor.luminance() < 0.18f) Color.White else Color.Black,
+        shadowElevation = 2.dp
     ) {
-        Text(
-            text = formattedTimeRemaining,
-            fontSize = 110.sp,
-            maxLines = 1
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Работа: $repInfo",
-                style = MaterialTheme.typography.titleLarge
+                text = formattedTimeRemaining,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 110.sp,
+                    lineHeight = 116.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-2).sp
+                ),
+                maxLines = 1
             )
-            Text(
-                text = "Круг: $setInfo",
-                style = MaterialTheme.typography.titleLarge
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Работа ${repInfo.first}/${repInfo.second}", style = MaterialTheme.typography.titleMedium)
+                Text("Круг ${setInfo.first}/${setInfo.second}", style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }
@@ -436,7 +430,7 @@ fun WorkoutScreenContentPreview() {
             uiState = ActiveWorkoutUiState(),
             trainingName = "Название тренировки",
             isTabataEnabled = true,
-            tabataThemeColor = Color(0xFF6BBA62),
+            tabataThemeColor = Color(TabataProfile.DEFAULT_WORKOUT_COLOR),
             setRepCount = Pair(1, 1)
         )
     }

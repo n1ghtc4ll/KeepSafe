@@ -3,8 +3,8 @@ package com.example.cardioproject.workout.presentation.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.cardioproject.core.common.presentation.model.WorkoutTagUi
-import com.example.cardioproject.core.common.presentation.model.toDomain
+import com.example.cardioproject.workout.presentation.model.WorkoutSessionUiMapper
+import com.example.cardioproject.workout.presentation.model.withEdits
 import com.example.cardioproject.core.common.presentation.model.toUiTag
 import com.example.cardioproject.settings.domain.repository.SettingsRepository
 import com.example.cardioproject.workout.domain.repository.WorkoutSessionRepository
@@ -21,9 +21,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class WorkoutDetailsViewModel(
     private val workoutId: String,
@@ -37,10 +34,7 @@ class WorkoutDetailsViewModel(
     private val csvResults = Channel<String>(Channel.BUFFERED)
     val csvMessages = csvResults.receiveAsFlow()
 
-    private val dateFormat = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
-    private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-
-    private val untagged = WorkoutTagUi("0", "Без тега", "#808080", false)
+    private val mapper = WorkoutSessionUiMapper()
 
     val availableTags = settingsRepository.getTags()
         .map { tags -> tags.map { it.toUiTag(editable = false) } }
@@ -50,34 +44,7 @@ class WorkoutDetailsViewModel(
         repository.getWorkoutById(workoutId),
         settingsRepository.observeSettings()
     ) { domainSession, settings ->
-        if (domainSession == null) return@combine null
-
-        val dateObj = Date(domainSession.dateTimestamp)
-        val h = domainSession.durationSec / 3600
-        val m = (domainSession.durationSec % 3600) / 60
-        val s = domainSession.durationSec % 60
-        val durationString = String.format(Locale.getDefault(), "%02d:%02d:%02d", h, m, s)
-
-        val uiTag = domainSession.tag?.toUiTag(editable = false) ?: untagged
-
-        val avgHr = domainSession.averageHeartRate ?: if (domainSession.heartRateHistory.isNotEmpty()) domainSession.heartRateHistory.average().toInt() else 0
-        val maxHr = domainSession.maxHeartRate ?: (domainSession.heartRateHistory.maxOrNull() ?: 0)
-        val minHr = domainSession.minHeartRate ?: (domainSession.heartRateHistory.minOrNull() ?: 0)
-
-        WorkoutSessionUi(
-            id = domainSession.id,
-            title = domainSession.title.ifBlank { uiTag.name },
-            date = dateFormat.format(dateObj),
-            time = timeFormat.format(dateObj),
-            duration = durationString,
-            tag = uiTag,
-            isSelected = false,
-            heartRateHistory = domainSession.heartRateHistory,
-            averageHeartRate = avgHr,
-            maxHeartRate = maxHr,
-            minHeartRate = minHr,
-            zones = settings.heartRateZones
-        )
+        domainSession?.let { mapper.details(it, settings.heartRateZones) }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -108,8 +75,7 @@ class WorkoutDetailsViewModel(
     fun saveWorkout(workout: WorkoutSessionUi) {
         viewModelScope.launch {
             val session = repository.getWorkoutById(workoutId).firstOrNull() ?: return@launch
-            val tag = workout.tag.takeUnless { it.id == untagged.id }?.toDomain()
-            repository.updateWorkout(session.copy(title = workout.title, tag = tag))
+            repository.updateWorkout(session.withEdits(workout))
         }
     }
 }

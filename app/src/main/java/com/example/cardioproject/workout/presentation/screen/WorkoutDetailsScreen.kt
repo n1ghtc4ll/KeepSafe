@@ -139,6 +139,7 @@ fun WorkoutDetailsScreen(
         Spacer(modifier = Modifier.height(8.dp))
         HeartRateChartWithZones(
             heartRateHistory = workout.heartRateHistory,
+            phases = workout.tabataPhaseStarts,
             zones = workout.zones,
             modifier = Modifier.fillMaxWidth()
         )

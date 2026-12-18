@@ -41,6 +41,12 @@ import com.example.cardioproject.core.ui.theme.Zone3Yellow
 import com.example.cardioproject.core.ui.theme.Zone4Red
 import com.example.cardioproject.settings.domain.model.HeartRateZone
 
+import com.example.cardioproject.workout.domain.model.TabataPhaseStart
+
+
+internal fun TabataPhaseStart.boundaryFraction(sampleCount: Int): Float =
+    ((sampleIndex - 0.5f) / (sampleCount - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
+
 data class HeartRateChartSeries(
     val readings: List<Int>,
     val color: Color,
@@ -54,13 +60,15 @@ data class HeartRateChartSeries(
 fun HeartRateChartWithZones(
     heartRateHistory: List<Int>,
     zones: List<HeartRateZone>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    phases: List<TabataPhaseStart> = emptyList()
 ) {
     HeartRateChartWithZones(
         series = listOf(HeartRateChartSeries(heartRateHistory, HeartRateCurveRed)),
         zones = zones,
         modifier = modifier,
-        compareBySample = false
+        compareBySample = false,
+        phases = phases
     )
 }
 
@@ -69,7 +77,8 @@ fun HeartRateChartWithZones(
     series: List<HeartRateChartSeries>,
     zones: List<HeartRateZone>,
     modifier: Modifier = Modifier,
-    compareBySample: Boolean = true
+    compareBySample: Boolean = true,
+    phases: List<TabataPhaseStart> = emptyList()
 ) {
     val zoneMin = zones.minOfOrNull { it.lowerBpm } ?: 40
     val zoneMax = zones.maxOfOrNull { it.upperBpm } ?: 200
@@ -91,6 +100,12 @@ fun HeartRateChartWithZones(
 
     val textMeasurer = rememberTextMeasurer()
     val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = axisColor)
+    val phaseLabels = remember(phases, textMeasurer, labelStyle) {
+        phases.map { it.phase.phaseName }.distinct().associateWith {
+            textMeasurer.measure(it, style = labelStyle, maxLines = 1)
+        }
+    }
     val primaryColor = MaterialTheme.colorScheme.primary
 
     val startBpmStep = ((minBpm.toInt() / 20) * 20).coerceAtLeast(0)
@@ -139,7 +154,10 @@ fun HeartRateChartWithZones(
                 Canvas(modifier = Modifier.matchParentSize()) {
                     val yAxisMarginLeft = 32.dp.toPx()
                     val xAxisMarginBottom = 22.dp.toPx()
-                    val topMargin = 10.dp.toPx()
+                    val showPhases = phases.isNotEmpty() && sampleCount > 1
+                    val labelHeight = if (showPhases) phaseLabels.values.maxOf { it.size.height }.toFloat() else 0f
+                    val stripHeight = if (showPhases) 6.dp.toPx() else 0f
+                    val topMargin = labelHeight + stripHeight + 10.dp.toPx()
 
                     val graphWidth = size.width - yAxisMarginLeft
                     val graphHeight = size.height - xAxisMarginBottom - topMargin
@@ -152,7 +170,7 @@ fun HeartRateChartWithZones(
 
                     clipRect(
                         left = yAxisMarginLeft,
-                        top = topMargin,
+                        top = 0f,
                         right = size.width,
                         bottom = topMargin + graphHeight
                     ) {
@@ -202,6 +220,40 @@ fun HeartRateChartWithZones(
                                     )
                                 }
                                 t += stepSec
+                            }
+                        }
+
+                        if (showPhases) {
+                            val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx()))
+                            var left = yAxisMarginLeft
+                            phases.forEachIndexed { index, phase ->
+                                val next = phases.getOrNull(index + 1)
+                                val right = if (next == null) size.width else {
+                                    yAxisMarginLeft + offsetX + next.boundaryFraction(sampleCount) * graphWidth * scaleX
+                                }
+                                val visibleRight = minOf(right, size.width)
+                                val width = visibleRight - left
+                                if (width > 0f) {
+                                    drawRect(
+                                        color = Color(phase.colorHex),
+                                        topLeft = Offset(left, topMargin - stripHeight),
+                                        size = Size(width, stripHeight)
+                                    )
+                                    val label = phaseLabels.getValue(phase.phase.phaseName)
+                                    if (label.size.width + 8.dp.toPx() <= width) {
+                                        drawText(label, topLeft = Offset(left + (width - label.size.width) / 2, 0f))
+                                    }
+                                }
+                                if (next != null && right in yAxisMarginLeft..size.width) {
+                                    drawLine(
+                                        color = axisColor,
+                                        start = Offset(right, topMargin),
+                                        end = Offset(right, topMargin + graphHeight),
+                                        strokeWidth = 1.5.dp.toPx(),
+                                        pathEffect = dash
+                                    )
+                                }
+                                left = maxOf(right, yAxisMarginLeft)
                             }
                         }
 

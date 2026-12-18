@@ -15,6 +15,8 @@ import com.example.cardioproject.workout.domain.model.WorkoutSettings
 import com.example.cardioproject.workout.domain.repository.WorkoutSessionRepository
 import com.example.cardioproject.workout.domain.usecase.StartWorkoutTimerUseCase
 import com.example.cardioproject.workout.presentation.model.ActiveWorkoutUiState
+import com.example.cardioproject.workout.domain.model.TabataPhaseStart
+import com.example.cardioproject.workout.presentation.util.getColorHexForPhase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +39,6 @@ class ActiveWorkoutViewModel(
 
     private var workoutJob: Job? = null
 
-    private val heartRateHistory = mutableListOf<Int>()
     private var currentSettings: WorkoutSettings? = null
     private var sessionStartTime: Long = 0
 
@@ -101,18 +102,31 @@ class ActiveWorkoutViewModel(
     private suspend fun runTimer(settings: WorkoutSettings) {
         if (settings.isTabataEnabled && settings.tabataSetup != null) {
             startTimerUseCase(settings.tabataSetup, { _uiState.value.isPaused }).collect { timerState ->
-                playPhaseChangeSound(
-                    remainingSeconds = timerState.timeRemainingSec,
-                    phaseEnded = _uiState.value.tabataTimerRemainingSec == 1
-                )
+                val phaseEnded = _uiState.value.tabataTimerRemainingSec == 1
+                playPhaseChangeSound(timerState.timeRemainingSec, phaseEnded)
 
-                _uiState.update { it.copy(
-                    currentPhase = timerState.currentPhase,
-                    tabataTimerRemainingSec = timerState.timeRemainingSec,
-                    currentSet = timerState.currentSet,
-                    currentRep = timerState.currentRep,
-                    totalElapsedTimeSec = timerState.totalElapsedTimeSec
-                )}
+                _uiState.update { state ->
+                    val sampleCount = state.heartRateHistory.size
+                    val starts = state.tabataPhaseStarts
+                    val startsPhase = timerState.currentPhase != WorkoutPhase.FINISHED &&
+                        (starts.isEmpty() || phaseEnded)
+                    state.copy(
+                        currentPhase = timerState.currentPhase,
+                        tabataTimerRemainingSec = timerState.timeRemainingSec,
+                        currentSet = timerState.currentSet,
+                        currentRep = timerState.currentRep,
+                        totalElapsedTimeSec = timerState.totalElapsedTimeSec,
+                        tabataPhaseStarts = if (startsPhase) {
+                            val index = if (starts.isEmpty()) 0 else sampleCount
+                            starts.dropLastWhile { it.sampleIndex == index } +
+                                TabataPhaseStart(
+                                    index,
+                                    timerState.currentPhase,
+                                    settings.tabataSetup.getColorHexForPhase(timerState.currentPhase)
+                                )
+                        } else starts
+                    )
+                }
 
                 if (timerState.currentPhase == WorkoutPhase.FINISHED) {
                     finishWorkout()
@@ -150,8 +164,6 @@ class ActiveWorkoutViewModel(
     }
 
     fun onNewHeartRateReceived(bpm: Int) {
-        heartRateHistory.add(bpm)
-        
         val zones = _uiState.value.hrZones
         if (zones.isNotEmpty() && isCriticalPulseAlertEnabled) {
             val criticalZoneThreshold = zones.last().lowerBpm
@@ -166,7 +178,7 @@ class ActiveWorkoutViewModel(
         _uiState.update { state ->
             state.copy(
                 currentHeartRate = bpm,
-                heartRateHistory = state.heartRateHistory + bpm
+                heartRateHistory = if (state.isPaused) state.heartRateHistory else state.heartRateHistory + bpm
             )
         }
     }
@@ -176,19 +188,20 @@ class ActiveWorkoutViewModel(
     }
 
     fun stopWorkout(title: String, tag: WorkoutTagUi?) {
-        currentSettings = currentSettings?.copy(title = title, selectedTag = tag?.toDomain())
+        val settings = currentSettings ?: return
+        currentSettings = null
         finishWorkout()
+        saveSessionToDatabase(settings.copy(title = title, selectedTag = tag?.toDomain()))
     }
 
     private fun finishWorkout() {
         workoutJob?.cancel()
         _uiState.update { it.copy(currentPhase = WorkoutPhase.FINISHED) }
-        saveSessionToDatabase()
     }
 
-    private fun saveSessionToDatabase() {
-        val settings = currentSettings ?: return
+    private fun saveSessionToDatabase(settings: WorkoutSettings) {
         val finalState = _uiState.value
+        val heartRateHistory = finalState.heartRateHistory
 
         viewModelScope.launch {
             val session = WorkoutSession(
@@ -201,7 +214,8 @@ class ActiveWorkoutViewModel(
                     .toInt() else 0,
                 maxHeartRate = heartRateHistory.maxOrNull(),
                 minHeartRate = heartRateHistory.minOrNull(),
-                heartRateHistory = heartRateHistory.toList()
+                heartRateHistory = heartRateHistory,
+                tabataPhaseStarts = finalState.tabataPhaseStarts.filter { it.sampleIndex < heartRateHistory.size }
             )
             workoutRepository.saveWorkoutResult(session)
         }

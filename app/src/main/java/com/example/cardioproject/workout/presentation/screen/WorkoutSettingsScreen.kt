@@ -158,7 +158,7 @@ fun WorkoutSettingsScreenContent(
                 ) {
                     Text(
                         text = "Табата-таймер",
-                        fontSize = 20.sp,
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Switch(

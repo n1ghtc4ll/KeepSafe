@@ -32,19 +32,11 @@ class AnthroDiaryViewModel(
     private val _saveError = MutableStateFlow<String?>(null)
     val saveError: StateFlow<String?> = _saveError.asStateFlow()
 
-    private var history: List<AnthroMeasurement> = emptyList()
-
-    // Индекс в history — какую запись показываем в карточке "Предыдущая запись".
-    // 0 = самая свежая. Стрелка вниз в UI пролистывает к более старым записям и обратно к началу.
-    private var previousRecordCursor = 0
-
     init {
         viewModelScope.launch {
             observeMeasurements().collect { measurements ->
-                history = measurements
-                previousRecordCursor = previousRecordCursor.coerceIn(0, (measurements.size - 1).coerceAtLeast(0))
                 _uiState.value = _uiState.value.copy(
-                    previousRecord = measurements.getOrNull(previousRecordCursor)?.toUiRecord()
+                    previousRecord = measurements.firstOrNull()?.toUiRecord()
                 )
             }
         }
@@ -76,7 +68,6 @@ class AnthroDiaryViewModel(
             ) {
                 is SaveMeasurementResult.Success -> {
                     _saveError.value = null
-                    previousRecordCursor = 0 // после сохранения показываем самую свежую запись
                     _uiState.value = _uiState.value.copy(input = AnthroMeasurementInput())
                 }
                 is SaveMeasurementResult.ValidationError -> {
@@ -84,15 +75,6 @@ class AnthroDiaryViewModel(
                 }
             }
         }
-    }
-
-    /** Стрелка вниз у "Предыдущая запись" — пролистывает историю по кругу. */
-    fun onPreviousRecordPickerClick() {
-        if (history.isEmpty()) return
-        previousRecordCursor = (previousRecordCursor + 1) % history.size
-        _uiState.value = _uiState.value.copy(
-            previousRecord = history[previousRecordCursor].toUiRecord()
-        )
     }
 
     fun onTabSelected(tab: BottomNavTab) {

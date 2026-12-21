@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,8 +27,8 @@ fun LabelTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    labelStyle: TextStyle = TextStyle(fontSize = 20.sp),
-    textStyle: TextStyle = TextStyle(fontSize = 16.sp, color = Color.Black)
+    labelStyle: TextStyle = MaterialTheme.typography.titleSmall,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium
 ) {
     Row(
         modifier = modifier

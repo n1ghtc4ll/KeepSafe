@@ -224,7 +224,8 @@ fun ProfileDropdownMenu(
         ) {
             Text(
                 text = selectedProfile?.name ?: "Свой таймер",
-                fontSize = 16.sp,
+                //fontSize = 16.sp,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Icon(

@@ -76,7 +76,7 @@ fun EditableTabataRow(
 
             Box(
                 modifier = Modifier
-                    .size(width = if (isTimeField) 100.dp else 64.dp, height = 30.dp)
+                    .size(width = if (isTimeField) 96.dp else 64.dp, height = 36.dp)
                     .background(
                         MaterialTheme.colorScheme.surfaceContainerLowest,
                         RoundedCornerShape(6.dp)
@@ -96,7 +96,7 @@ fun EditableTabataRow(
                             maxDigits = 3,
                             padWithZero = true,
                             isReadOnly = isReadOnly,
-                            modifier = Modifier.width(36.dp),
+                            modifier = Modifier.width(32.dp),
                             onValueChange = { newMinutes ->
                                 onValueChange(newMinutes * 60 + seconds)
                             }
@@ -115,7 +115,7 @@ fun EditableTabataRow(
                             maxValue = 59,
                             padWithZero = true,
                             isReadOnly = isReadOnly,
-                            modifier = Modifier.width(28.dp),
+                            modifier = Modifier.width(32.dp),
                             onValueChange = { newSeconds ->
                                 onValueChange(minutes * 60 + newSeconds)
                             }

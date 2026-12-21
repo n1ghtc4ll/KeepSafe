@@ -38,7 +38,6 @@ fun AnthroDiaryRoute(
         onHipsChange = viewModel::onHipsChange,
         onBicepsChange = viewModel::onBicepsChange,
         onSaveClick = viewModel::onSaveClick,
-        onPreviousRecordPickerClick = viewModel::onPreviousRecordPickerClick,
         //onTabSelected = viewModel::onTabSelected,
     )
 }

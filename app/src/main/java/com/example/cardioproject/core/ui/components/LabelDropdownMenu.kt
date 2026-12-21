@@ -19,6 +19,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,8 +42,8 @@ fun <T> LabelDropdownMenu(
     itemLabel: (T) -> String,
     onItemSelected: (T?) -> Unit,
     modifier: Modifier = Modifier,
-    labelStyle: TextStyle = TextStyle(fontSize = 20.sp),
-    textStyle: TextStyle = TextStyle(fontSize = 16.sp, color = Color.Black)
+    labelStyle: TextStyle = MaterialTheme.typography.titleSmall,
+    textStyle: TextStyle = MaterialTheme.typography.titleSmall
 ) {
     var expanded by remember { mutableStateOf(false) }
 

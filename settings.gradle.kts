@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CardioProject"
+rootProject.name = "KeepSafe"
 include(":app")
  

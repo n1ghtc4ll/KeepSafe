@@ -38,7 +38,8 @@ import com.example.cardioproject.core.ui.theme.HeartRateCurveRed
 import com.example.cardioproject.core.ui.theme.Zone1Blue
 import com.example.cardioproject.core.ui.theme.Zone2Green
 import com.example.cardioproject.core.ui.theme.Zone3Yellow
-import com.example.cardioproject.core.ui.theme.Zone4Red
+import com.example.cardioproject.core.ui.theme.Zone4Orange
+import com.example.cardioproject.core.ui.theme.Zone5Red
 import com.example.cardioproject.settings.domain.model.HeartRateZone
 
 import com.example.cardioproject.workout.domain.model.TabataPhaseStart
@@ -182,7 +183,8 @@ fun HeartRateChartWithZones(
                                 "Зона 1" -> Zone1Blue.copy(alpha = 0.2f)
                                 "Зона 2" -> Zone2Green.copy(alpha = 0.2f)
                                 "Зона 3" -> Zone3Yellow.copy(alpha = 0.2f)
-                                "Зона 4" -> Zone4Red.copy(alpha = 0.2f)
+                                "Зона 4" -> Zone4Orange.copy(alpha = 0.2f)
+                                "Зона 5" -> Zone5Red.copy(alpha = 0.2f)
                                 else -> Color(0xFFE57373).copy(alpha = 0.2f)
                             }
 

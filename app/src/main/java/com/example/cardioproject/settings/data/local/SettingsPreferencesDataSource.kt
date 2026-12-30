@@ -102,6 +102,19 @@ class SettingsPreferencesDataSource(
     fun zones(prefs: Preferences): List<HeartRateZoneDto> =
         prefs[Keys.ZONES_JSON]
             ?.let { raw -> runCatching { json.decodeFromString<List<HeartRateZoneDto>>(raw) }.getOrNull() }
+            ?.let { zones ->
+                if (zones.size == 5) return@let zones
+                if (zones.size != 4) return@let null
+                // A slider can leave the last zone with a single BPM.
+                val index = zones.indexOfLast { it.lowerBpm < it.upperBpm }
+                if (index < 0) return@let null
+                val zone = zones[index]
+                val split = (zone.lowerBpm + zone.upperBpm + 1) / 2
+                val expanded = zones.toMutableList()
+                expanded[index] = zone.copy(upperBpm = split - 1)
+                expanded.add(index + 1, zone.copy(lowerBpm = split))
+                expanded.mapIndexed { i, item -> item.copy(index = i, label = "Зона ${i + 1}") }
+            }
             ?: DEFAULT_ZONES
 
     fun criticalPulseAlertEnabled(prefs: Preferences) = prefs[Keys.CRITICAL_PULSE_ALERT_ENABLED] ?: true
@@ -112,7 +125,8 @@ class SettingsPreferencesDataSource(
             HeartRateZoneDto(index = 0, label = "Зона 1", lowerBpm = 100, upperBpm = 119),
             HeartRateZoneDto(index = 1, label = "Зона 2", lowerBpm = 120, upperBpm = 139),
             HeartRateZoneDto(index = 2, label = "Зона 3", lowerBpm = 140, upperBpm = 159),
-            HeartRateZoneDto(index = 3, label = "Зона 4", lowerBpm = 160, upperBpm = 200)
+            HeartRateZoneDto(index = 3, label = "Зона 4", lowerBpm = 160, upperBpm = 179),
+            HeartRateZoneDto(index = 4, label = "Зона 5", lowerBpm = 180, upperBpm = 200)
         )
     }
 }

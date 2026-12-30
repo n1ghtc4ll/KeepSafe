@@ -19,10 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,11 +29,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cardioproject.core.ui.theme.KeepSafeProjectTheme
+import com.example.cardioproject.core.ui.theme.StartWorkoutGreen
+import com.example.cardioproject.core.ui.theme.Zone2Green
 import com.example.cardioproject.workout.presentation.model.MainScreenUiState
 import com.example.cardioproject.workout.presentation.viewmodel.MainScreenViewModel
 import com.example.cardioproject.workout.ui.components.HeartRateCard
@@ -46,7 +46,6 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun HeartRateMainScreen(
     onSettingsClick: () -> Unit = {},
-    onAddMeasurementsClick: () -> Unit = {},
     onStartWorkoutClick: () -> Unit = {}
 ) {
     val viewModel: MainScreenViewModel = koinViewModel()
@@ -55,7 +54,6 @@ fun HeartRateMainScreen(
     HeartRateMainScreenContent(
         state = state,
         onSettingsClick = onSettingsClick,
-        onAddMeasurementsClick = onAddMeasurementsClick,
         onStartWorkoutClick = onStartWorkoutClick
     )
 }
@@ -64,15 +62,13 @@ fun HeartRateMainScreen(
 fun HeartRateMainScreenContent(
     state: MainScreenUiState = MainScreenUiState(),
     onSettingsClick: () -> Unit = {},
-    onAddMeasurementsClick: () -> Unit = {},
     onStartWorkoutClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(30.dp)
+            .padding(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -101,6 +97,7 @@ fun HeartRateMainScreenContent(
             }
         }
 
+        Spacer(Modifier.height(30.dp))
         HeartRateCard(
             modifier = Modifier
                 .fillMaxWidth()
@@ -110,37 +107,15 @@ fun HeartRateMainScreenContent(
             zones = state.hrZones
         )
 
-        Button(
-            onClick = onAddMeasurementsClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(70.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-            contentPadding = PaddingValues(horizontal = 20.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondary,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(15.dp))
-            Text(
-                text = "Добавить новые замеры",
-                color = MaterialTheme.colorScheme.onSecondary,
-                style = MaterialTheme.typography.headlineSmall
-            )
-        }
-
         Box(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(200.dp)
-                    .clip(CircleShape)
+                    .fillMaxWidth()
+                    .size(125.dp)
+                    .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(onClick = onStartWorkoutClick),
                 contentAlignment = Alignment.Center
@@ -148,7 +123,7 @@ fun HeartRateMainScreenContent(
                 Text(
                     text = "Начать тренировку",
                     modifier = Modifier.width(150.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = Color.White,
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center
                 )

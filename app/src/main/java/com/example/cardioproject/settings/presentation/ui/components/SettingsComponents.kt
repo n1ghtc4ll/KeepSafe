@@ -49,7 +49,8 @@ import com.example.cardioproject.settings.presentation.model.HeartRateZone
 import com.example.cardioproject.core.ui.theme.Zone1Blue
 import com.example.cardioproject.core.ui.theme.Zone2Green
 import com.example.cardioproject.core.ui.theme.Zone3Yellow
-import com.example.cardioproject.core.ui.theme.Zone4Red
+import com.example.cardioproject.core.ui.theme.Zone4Orange
+import com.example.cardioproject.core.ui.theme.Zone5Red
 import com.example.cardioproject.settings.presentation.model.DeviceInfoUi
 
 @Composable
@@ -341,7 +342,8 @@ fun HeartRateZoneRow(
         "Зона 1" -> Zone1Blue
         "Зона 2" -> Zone2Green
         "Зона 3" -> Zone3Yellow
-        "Зона 4" -> Zone4Red
+        "Зона 4" -> Zone4Orange
+        "Зона 5" -> Zone5Red
         else -> MaterialTheme.colorScheme.primary
     }
 

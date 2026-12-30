@@ -28,7 +28,7 @@ fun LabelTextField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     labelStyle: TextStyle = MaterialTheme.typography.titleSmall,
-    textStyle: TextStyle = MaterialTheme.typography.bodyMedium
+    textStyle: TextStyle = MaterialTheme.typography.titleSmall
 ) {
     Row(
         modifier = modifier

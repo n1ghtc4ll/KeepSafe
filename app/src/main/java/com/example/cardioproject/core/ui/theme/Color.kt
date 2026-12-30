@@ -13,17 +13,21 @@ val DividerGray = Color(0xFFE0E0E4)
 val AlertRed = Color(0xFFD32F2F)
 val TabataPurpleBg = Color(0xFFF3EDF7)
 
+val StartWorkoutGreen = Color(0xFF2E7D32)
+
 val UnknownZoneColor = Color.White
 val Zone1Blue = Color(0xFF0B7DBE)
 val Zone2Green = Color(0xFF2F8900)
 val Zone3Yellow = Color(0xFF8A7600)
-val Zone4Red = Color(0xFFEA1D00)
+val Zone4Orange = Color(0xFFBD5700)
+val Zone5Red = Color(0xFFEA1D00)
 
 val HeartRateZoneContainers = mapOf(
     Zone1Blue to Color(0xFFB4DCFF),
     Zone2Green to Color(0xFFB5E9A1),
     Zone3Yellow to Color(0xFFFFE58B),
-    Zone4Red to Color(0xFFFFB4AB),
+    Zone4Orange to Color(0xFFFFDCC3),
+    Zone5Red to Color(0xFFFFB4AB),
 )
 
 val HeartRateCurveRed = Color(0xFFB3261E)

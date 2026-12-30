@@ -67,6 +67,7 @@ class ActiveWorkoutViewModel(
         currentSettings = settings
         sessionStartTime = System.currentTimeMillis()
 
+        bleConnectionManager.setWorkoutActive(true)
         workoutJob = viewModelScope.launch {
             launch { observeWorkoutSettings() }
             launch { observeHeartRate() }
@@ -96,6 +97,7 @@ class ActiveWorkoutViewModel(
     private suspend fun observeHeartRate() {
         bleConnectionManager.heartRateBpm.collect { bpm ->
             if (bpm > 0) onNewHeartRateReceived(bpm)
+            else _uiState.update { it.copy(currentHeartRate = 0) }
         }
     }
 
@@ -200,6 +202,7 @@ class ActiveWorkoutViewModel(
     }
 
     private fun finishWorkout() {
+        bleConnectionManager.setWorkoutActive(false)
         workoutJob?.cancel()
         _uiState.update { it.copy(currentPhase = WorkoutPhase.FINISHED) }
     }
@@ -227,6 +230,7 @@ class ActiveWorkoutViewModel(
     }
 
     override fun onCleared() {
+        bleConnectionManager.setWorkoutActive(false)
         toneGenerator?.release()
     }
 }

@@ -121,7 +121,6 @@ fun MainScreen() {
             entryProvider = entryProvider {
                 entry<Main> {
                     HeartRateMainScreen(
-                        onAddMeasurementsClick = { topLevelBackStack.add(AddAnthropometric) },
                         onStartWorkoutClick = { topLevelBackStack.add(WorkoutSetting) },
                         onSettingsClick = { topLevelBackStack.add(Settings) }
                     )

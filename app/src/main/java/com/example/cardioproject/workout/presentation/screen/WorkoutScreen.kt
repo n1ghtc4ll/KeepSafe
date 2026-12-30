@@ -330,23 +330,6 @@ fun WorkoutScreenContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(
-                    onClick = onStopClick,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    ),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = "Стоп",
-                        color = MaterialTheme.colorScheme.onError,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-
-                Button(
                     onClick = onPauseClick,
                     modifier = Modifier
                         .weight(1f)
@@ -359,6 +342,23 @@ fun WorkoutScreenContent(
                     Text(
                         text = if (uiState.isPaused) "Продолжить" else "Пауза",
                         color = if (uiState.isPaused) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onPrimary,
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                }
+
+                Button(
+                    onClick = onStopClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "Стоп",
+                        color = MaterialTheme.colorScheme.onError,
                         style = MaterialTheme.typography.titleSmall
                     )
                 }

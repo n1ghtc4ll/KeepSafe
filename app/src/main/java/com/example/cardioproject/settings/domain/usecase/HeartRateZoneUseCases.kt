@@ -55,13 +55,6 @@ class UpdateHeartRateZoneUseCase(
     }
 }
 
-/**
- * Заглушка под кнопку "Авторасчет зон ЧСС".
- *
- * TODO: формула ещё не согласована (по возрасту / резерву ЧСС по Карвонену — обсуждается).
- * Пока просто пересохраняет текущие зоны без изменений, чтобы UI и слои domain/data
- * уже можно было связать и протестировать. Когда формула определится — заменить тело.
- */
 class AutoCalculateHeartRateZonesUseCase(
     private val repository: SettingsRepository
 ) {
@@ -77,7 +70,8 @@ class AutoCalculateHeartRateZonesUseCase(
             HeartRateZone(0, "Зона 1", (maxHr * 0.5).toInt(), (maxHr * 0.6).toInt() - 1),
             HeartRateZone(1, "Зона 2", (maxHr * 0.6).toInt(), (maxHr * 0.7).toInt() - 1),
             HeartRateZone(2, "Зона 3", (maxHr * 0.7).toInt(), (maxHr * 0.8).toInt() - 1),
-            HeartRateZone(3, "Зона 4", (maxHr * 0.8).toInt(), maxHr)
+            HeartRateZone(3, "Зона 4", (maxHr * 0.8).toInt(), (maxHr * 0.9).toInt() - 1),
+            HeartRateZone(4, "Зона 5", (maxHr * 0.9).toInt(), maxHr)
         )
 
         repository.updateHeartRateZones(calculatedZones)
